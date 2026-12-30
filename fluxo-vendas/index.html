@@ -4,284 +4,544 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fluxo de vendas</title>
-<meta name="claude:search" content="App para registrar compras e vendas de produtos, ver entradas e saídas em abas separadas, projetar o giro do caixa em mercadorias, cadastrar produtos com preço de custo, preço de venda, lucro e margem, acompanhar lucro, estoque e custo médio e guardar anotações de planejamento. A pessoa lança cada compra ou venda com item, quantidade e valor, e vê totais, saldo de estoque por item e histórico filtrável. Visual limpo em azul escuro com destaque magenta, parecido com um controle de caixa ou livro de revenda.">
+<meta name="claude:search" content="App de gestão para quem compra e revende produtos como celulares, TV box e acessórios: registra entradas e saídas, controla estoque, custo médio, lucro e margem, cadastra produtos por marca e modelo, guarda clientes e fornecedores com contato, projeta o giro do caixa e guarda anotações de planejamento. Visual de painel administrativo com menu lateral recolhível azul escuro e destaque magenta, parecido com um ERP ou PDV simples.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#070f26);--pn:light-dark(#fff,#0f1d42);--ink:light-dark(#0b1f4b,#e8ecf7);--mu:light-dark(#5a6683,#9aa6c4);--ln:light-dark(#dde3ef,#22305a);--band:#0b1f4b;--ac:#e0115f;--ok:light-dark(#0a7a4a,#4fd39a)}
+:root{color-scheme:light dark;--bg:light-dark(#f3f5fa,#070f26);--pn:light-dark(#fff,#0f1d42);--ink:light-dark(#0b1f4b,#e8ecf7);--mu:light-dark(#5a6683,#9aa6c4);--ln:light-dark(#e1e6f0,#22305a);--band:#0b1f4b;--ac:#e0115f;--ok:light-dark(#0a7a4a,#4fd39a);--sh:0 1px 3px #0b1f4b12,0 6px 20px #0b1f4b0d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0}
-header{background:var(--band);color:#fff;padding:28px 16px 84px}
-header div,main{max-width:1240px;margin:0 auto}
-h1{font-size:clamp(32px,5vw,48px)}
-header p{margin:6px 0 0;color:#b9c4e4}
-main{padding:0 16px 48px;margin-top:-60px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
-.k{background:var(--pn);border-radius:14px;padding:16px 18px;box-shadow:0 2px 10px #0b1f4b14}
-.k span{color:var(--mu);font-size:14px}.k b{display:block;font:700 clamp(24px,3vw,32px)/1.1 "Red Hat Display",sans-serif;margin-top:4px}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit}
+svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* menu lateral */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh;transition:grid-template-columns .2s}
+body.mini .app{grid-template-columns:72px minmax(0,1fr)}
+.sb{background:var(--band);color:#c9d2ee;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:14px 10px;overflow:hidden auto;z-index:30}
+.logo{display:flex;align-items:center;gap:10px;padding:4px 6px 18px;color:#fff;text-decoration:none}
+.logo svg{width:40px;height:40px;flex:none}
+.logo b{font:800 21px/1 "Red Hat Display",sans-serif;letter-spacing:-.3px}.logo small{display:block;font:600 12px "Red Hat Text";color:#8fa0cf;margin-top:3px}
+.sb nav{display:grid;gap:2px}
+.sb nav button{display:flex;justify-content:flex-start;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:inherit;cursor:pointer;text-align:start;white-space:nowrap;font-weight:600}
+.sb nav button:hover{background:#ffffff12;color:#fff}
+.sb nav button.on{background:#ffffff1c;color:#fff;box-shadow:inset 3px 0 0 var(--ac)}
+.sb hr{border:0;border-top:1px solid #ffffff1a;margin:10px 6px}
+.sb .fold{margin-top:auto}
+body.mini .sb .lb,body.mini .logo span{display:none}
+body.mini .sb nav button{justify-content:center;padding:0}
+body.mini .fold svg{transform:scaleX(-1)}
+.bk{display:none}
+
+/* topo */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 24px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--ln)}
+.top h1{font-size:clamp(22px,3vw,30px);flex:1}
+.top input{max-width:280px}
+.ham{display:none}
+main{padding:20px 24px 60px;max-width:1300px;width:100%}
+.view[hidden]{display:none}
+
+/* elementos */
+.card{background:var(--pn);border-radius:14px;padding:18px;box-shadow:var(--sh)}
+.card h2{font-size:19px;margin-bottom:12px;display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin-bottom:16px}
+.k{background:var(--pn);border-radius:14px;padding:16px 18px;box-shadow:var(--sh);display:flex;gap:14px;align-items:center}
+.k .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--band) 10%,transparent);color:var(--ink);flex:none}
+.k.lucro .ic{background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac)}
+.k span{color:var(--mu);font-size:14px}.k b{display:block;font:700 clamp(20px,2.4vw,26px)/1.15 "Red Hat Display",sans-serif}
 .k.lucro b{color:var(--ac)}
-.grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:16px;margin-top:16px}
-@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
-section{background:var(--pn);border-radius:14px;padding:18px;box-shadow:0 2px 10px #0b1f4b14}
-h2{font-size:22px;margin-bottom:12px}
+.g2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;margin-bottom:16px}
+@media(max-width:1000px){.g2{grid-template-columns:minmax(0,1fr)}}
 form{display:grid;gap:10px}
 label{font-size:14px;color:var(--mu);display:grid;gap:4px}
-input,select,textarea{font:16px "Red Hat Text",sans-serif;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ln);border-radius:10px;overflow:hidden}
-.seg button{border:0;border-radius:0;background:transparent;color:var(--ink)}
-.seg button.on{background:var(--band);color:#fff}
-.seg button.on.v{background:var(--ac)}
-button{font:600 16px "Red Hat Text",sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:0;cursor:pointer;background:var(--ac);color:#fff}
-button.g{background:transparent;color:var(--mu);border:1px solid var(--ln)}
+input,select,textarea{font-size:16px;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+textarea{resize:vertical}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+button{font-weight:600;min-height:44px;padding:0 16px;border-radius:10px;border:0;cursor:pointer;background:var(--ac);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:disabled{opacity:.6}
+button.g{background:transparent;color:var(--ink);border:1px solid var(--ln)}
+button.d{background:var(--band)}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
-.tot{font-size:14px;color:var(--mu)}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
-.tabs button{background:transparent;color:var(--ink);border:1px solid var(--ln)}
-.tabs button.on{background:var(--band);color:#fff;border-color:var(--band)}
-.note{border:1px solid var(--ln);border-radius:12px;padding:12px 14px;margin-top:10px}
-.note h3{margin:0 0 4px;font:700 17px "Red Hat Display",sans-serif}.note p{margin:4px 0;white-space:pre-wrap}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ln);border-radius:10px;overflow:hidden}
+.seg button{border-radius:0;background:transparent;color:var(--ink)}
+.seg button.on{background:var(--band);color:#fff}.seg button.on.v{background:var(--ac)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chips button{min-height:38px;border-radius:99px;background:var(--pn);color:var(--ink);border:1px solid var(--ln)}
+.chips button.on{background:var(--band);color:#fff;border-color:var(--band)}
+.tot{font-size:14px;color:var(--mu);margin:8px 0 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:start;color:var(--mu);font-weight:600;font-size:13px;padding:8px 6px;border-bottom:1px solid var(--ln)}
+td{padding:10px 6px;border-bottom:1px solid var(--ln);vertical-align:top}
+tbody tr:hover{background:color-mix(in srgb,var(--band) 4%,transparent)}
+.n{text-align:end;white-space:nowrap}
+small.m{color:var(--mu)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--band);color:#fff;white-space:nowrap}
+.tag.v{background:var(--ac)}.tag.l{background:color-mix(in srgb,var(--band) 12%,transparent);color:var(--ink)}
+.x{background:transparent;color:var(--mu);min-height:36px;padding:0 8px;font-size:14px}
+.x:hover{color:var(--ac)}
+.neg{color:var(--ac)}.pos{color:var(--ok)}
+.empty{color:var(--mu);padding:28px 0;text-align:center}
+.bar{height:8px;border-radius:4px;background:var(--ln);margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
+.months{display:grid;gap:10px}
+.mo{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.mo .bs{display:grid;gap:3px}
+.mo .bs div{height:12px;border-radius:3px;display:flex;align-items:center}
+.mo .e{background:var(--ac)}.mo .s{background:var(--band)}
+:root[data-theme=dark] .mo .s,.mo .s{background:light-dark(var(--band),#6f86c9)}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mu);margin-bottom:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.list li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--ln);font-size:15px}
+.list{list-style:none;margin:0;padding:0}
+.ccards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
+.cc{background:var(--pn);border-radius:14px;padding:16px;box-shadow:var(--sh);display:grid;gap:10px;align-content:start}
+.cc .hd{display:flex;gap:12px;align-items:center}
+.av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:700 17px "Red Hat Display";color:#fff;background:var(--band);flex:none}
+.av.c{background:var(--ac)}
+.cc h3{font-size:17px}
+.cc .ln{font-size:14px;color:var(--mu);display:flex;gap:8px;align-items:center;overflow-wrap:anywhere}
+.cc .ln svg{width:16px;height:16px}
+.cc .st{display:flex;gap:16px;font-size:13px;color:var(--mu);border-top:1px solid var(--ln);padding-top:10px}
+.cc .st b{display:block;color:var(--ink);font-size:15px}
+.cc .ac{display:flex;gap:6px;flex-wrap:wrap}
+a.wa{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:10px;background:#1a9e55;color:#fff;text-decoration:none;font-weight:600;font-size:14px}
+.note{border:1px solid var(--ln);border-radius:12px;padding:12px 14px;margin-top:10px;background:var(--pn)}
+.note h3{margin:0 0 4px;font-size:17px}.note p{margin:4px 0;white-space:pre-wrap}
 .note .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mu)}
 .note select{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
 .note.feito h3{text-decoration:line-through;color:var(--mu)}
-#pf{margin-bottom:6px}
-.tabs input{flex:1 1 160px;width:auto}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th{text-align:start;color:var(--mu);font-weight:600;font-size:13px;padding:8px 6px;border-bottom:1px solid var(--ln)}
-td{padding:9px 6px;border-bottom:1px solid var(--ln);vertical-align:top}
-.n{text-align:end;white-space:nowrap}
-.tag{font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--band);color:#fff}
-.tag.v{background:var(--ac)}
-.x{background:transparent;color:var(--mu);min-height:36px;padding:0 8px}
-.neg{color:var(--ac)}.pos{color:var(--ok)}
-.empty{color:var(--mu);padding:24px 0;text-align:center}
-#st{font-size:13px;color:var(--mu);margin-top:8px}
-.bar{height:8px;border-radius:4px;background:var(--ln);margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
+.prev{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:14px;color:var(--mu)}
+.prev b{color:var(--ink)}
+#st{font-size:13px;color:var(--mu)}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,calc(100vw - 24px));background:var(--pn);color:var(--ink);box-shadow:0 20px 60px #0008}
+dialog::backdrop{background:#070f26a6}
+dialog .dh{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--ln)}
+dialog .dh h2{font-size:20px}
+dialog form{padding:16px 18px 18px;max-height:calc(100vh - 140px);overflow:auto}
+.ft{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--band);color:#fff;padding:10px 18px;border-radius:10px;font-weight:600;box-shadow:var(--sh);opacity:0;transition:opacity .2s;pointer-events:none;z-index:99}
+.toast.on{opacity:1}
+@media(max-width:760px){
+ .app,body.mini .app{grid-template-columns:minmax(0,1fr)}
+ .sb{position:fixed;left:0;top:0;width:260px;transform:translateX(-100%);transition:transform .2s}
+ body.open .sb{transform:none}
+ body.open .bk{display:block;position:fixed;inset:0;background:#070f2680;z-index:25}
+ body.mini .sb .lb,body.mini .logo span{display:revert}body.mini .sb nav button{justify-content:flex-start;padding:0 12px}
+ .sb .fold{display:none}
+ .ham{display:inline-flex;background:transparent;color:var(--ink);padding:0 8px}
+ .top{padding:10px 14px;flex-wrap:wrap}.top input{max-width:none;order:3;flex:1 1 100%}
+ main{padding:14px 14px 60px}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.k{padding:12px;gap:10px}.k .ic{display:none}
+ .top .nb span{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mu)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<header><div><h1>Fluxo de vendas</h1><p>Registre o que você compra e vende e acompanhe lucro e estoque.</p></div></header>
-<main>
-<div class="kpis">
- <div class="k"><span>Total comprado</span><b id="kc">R$ 0,00</b></div>
- <div class="k"><span>Total vendido</span><b id="kv">R$ 0,00</b></div>
- <div class="k lucro"><span>Lucro das vendas</span><b id="kl">R$ 0,00</b></div>
- <div class="k"><span>Valor em estoque (custo)</span><b id="ke">R$ 0,00</b></div>
-</div>
-<div class="grid">
- <section>
-  <h2>Novo lançamento</h2>
-  <form id="f">
-   <div class="seg" role="group" aria-label="Tipo"><button type="button" id="tc" class="on">Compra</button><button type="button" id="tv">Venda</button></div>
-   <label>Item<input id="item" list="itens" required autocomplete="off" placeholder="Ex.: Tênis Nike 42"></label>
-   <datalist id="itens"></datalist>
-   <div class="row">
-    <label>Quantidade<input id="qtd" type="number" min="0.01" step="any" value="1" required></label>
-    <label>Valor unitário (R$)<input id="val" type="number" min="0" step="0.01" required></label>
+<div class="app">
+<aside class="sb" id="sb">
+ <a class="logo" href="#painel" aria-label="Fluxo de vendas">
+  <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#e0115f"/><path d="M11 25a9 9 0 0 1 15.5-8.2" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M27.5 11.5v6h-6" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M29 15a9 9 0 0 1-15.5 8.2" fill="none" stroke="#0b1f4b" stroke-width="3.2" stroke-linecap="round"/><path d="M12.5 28.5v-6h6" fill="none" stroke="#0b1f4b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <span><b>Fluxo</b><small>Compra e venda</small></span>
+ </a>
+ <nav id="nav"></nav>
+ <hr>
+ <nav class="fold"><button type="button" id="fold" title="Recolher menu"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span class="lb">Recolher menu</span></button></nav>
+</aside>
+<div class="bk" id="bk"></div>
+<div>
+ <header class="top">
+  <button type="button" class="ham" id="ham" aria-label="Abrir menu"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <h1 id="ttl">Painel</h1>
+  <input id="q" type="search" placeholder="Buscar" aria-label="Buscar">
+  <button type="button" class="nb" id="nb"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Novo lançamento</span></button>
+ </header>
+ <main>
+  <div class="kpis" id="kpis">
+   <div class="k"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></div><div><span>Saídas (compras)</span><b id="kc">R$ 0,00</b></div></div>
+   <div class="k"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div><div><span>Entradas (vendas)</span><b id="kv">R$ 0,00</b></div></div>
+   <div class="k lucro"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></div><div><span>Lucro das vendas</span><b id="kl">R$ 0,00</b></div></div>
+   <div class="k"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10"/></svg></div><div><span>Estoque (custo)</span><b id="ke">R$ 0,00</b></div></div>
+  </div>
+
+  <section class="view" id="v-painel">
+   <div class="g2">
+    <div class="card"><h2>Entradas e saídas por mês</h2><div class="legend"><span><i style="background:var(--ac)"></i>Entradas</span><span><i class="s" style="background:light-dark(#0b1f4b,#6f86c9)"></i>Saídas</span></div><div class="months" id="pm1"></div></div>
+    <div class="card"><h2>Produtos que mais dão lucro</h2><ul class="list" id="pm2"></ul></div>
    </div>
-   <div class="row">
-    <label>Data<input id="data" type="date" required></label>
-    <label id="lp">Fornecedor<input id="parte" autocomplete="off"></label>
+   <div class="g2">
+    <div class="card"><h2>Últimos lançamentos <button type="button" class="g" data-go="mov">Ver todos</button></h2><div id="pm3"></div></div>
+    <div class="card"><h2>Repor estoque</h2><ul class="list" id="pm4"></ul></div>
    </div>
-   <label>Observação<input id="obs" autocomplete="off"></label>
-   <div class="tot" id="tt">Total: R$ 0,00</div>
-   <button id="sv">Salvar compra</button>
-   <div id="st">Conectando…</div>
-  </form>
- </section>
- <section>
-  <div class="tabs">
-   <button type="button" data-v="h" class="on">Tudo</button>
-   <button type="button" data-v="in">Entradas</button>
-   <button type="button" data-v="out">Saídas</button>
-   <button type="button" data-v="e">Estoque e lucro</button>
-   <button type="button" data-v="pd">Produtos</button>
-   <button type="button" data-v="pr">Projeção</button>
-   <button type="button" data-v="p">Planejamento</button>
-   <input id="q" type="search" placeholder="Buscar item ou pessoa" aria-label="Buscar">
-  </div>
-  <div id="out"></div>
-  <div id="prod" hidden>
-   <form id="pdf">
-    <label>Produto<input id="pn" required autocomplete="off" placeholder="Ex.: Tênis Nike 42"></label>
-    <div class="row">
-     <label>Preço de custo (R$)<input id="pc" type="number" step="0.01" min="0" required></label>
-     <label>Preço de venda (R$)<input id="pv" type="number" step="0.01" min="0" required></label>
+  </section>
+
+  <section class="view" id="v-mov" hidden><div class="card"><div id="out-mov"></div></div></section>
+  <section class="view" id="v-in" hidden><div class="card"><div id="out-in"></div></div></section>
+  <section class="view" id="v-out" hidden><div class="card"><div id="out-out"></div></div></section>
+  <section class="view" id="v-est" hidden><div class="card"><div id="out-est"></div></div></section>
+
+  <section class="view" id="v-prod" hidden>
+   <div class="chips" id="lnf"></div>
+   <div class="card"><h2><span>Catálogo de produtos</span><button type="button" id="np"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Novo produto</button></h2><div id="pdl"></div></div>
+  </section>
+
+  <section class="view" id="v-cont" hidden>
+   <div class="chips" id="ctf"></div>
+   <div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button type="button" id="nc"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Novo contato</button></div>
+   <div class="ccards" id="ctl"></div>
+  </section>
+
+  <section class="view" id="v-proj" hidden>
+   <div class="g2">
+    <div class="card">
+     <h2>Simulação de giro do caixa</h2>
+     <form id="prf">
+      <div class="row">
+       <label>Caixa atual (R$)<input id="cx" type="number" step="0.01" min="0" placeholder="Quanto você tem hoje"></label>
+       <label>Reserva mínima (R$)<input id="rs" type="number" step="0.01" min="0" value="0"></label>
+      </div>
+      <div class="row">
+       <label>Margem por giro (%)<input id="mg" type="number" step="0.1"></label>
+       <label>Dias para vender um lote<input id="dg" type="number" min="1" value="30"></label>
+      </div>
+      <div class="row">
+       <label>Reinvestir do caixa (%)<input id="ri" type="number" min="0" max="100" value="100"></label>
+       <label>Despesas por giro (R$)<input id="dp" type="number" step="0.01" min="0" value="0"></label>
+      </div>
+      <label>Quantos giros projetar<input id="ng" type="number" min="1" max="36" value="6"></label>
+     </form>
+     <p class="tot" id="mgh"></p>
     </div>
-    <div class="row">
-     <label>Despesas por unidade (R$)<input id="pe" type="number" step="0.01" min="0" value="0" placeholder="Frete, taxa, embalagem"></label>
-     <label>Categoria<input id="pg" autocomplete="off"></label>
-    </div>
-    <div class="row">
-     <label>Fornecedor<input id="pf2" autocomplete="off"></label>
-     <label>Estoque mínimo<input id="pm" type="number" min="0" step="any"></label>
-    </div>
-    <label>Observação<input id="po" autocomplete="off"></label>
-    <div class="tot" id="pcalc"></div>
-    <div class="row"><button id="pbt">Salvar produto</button><button type="button" class="g" id="pcan" hidden>Cancelar edição</button></div>
-   </form>
-   <div id="pdl"></div>
-  </div>
-  <div id="proj" hidden>
-   <form id="prf">
-    <div class="row">
-     <label>Caixa atual (R$)<input id="cx" type="number" step="0.01" min="0" placeholder="Quanto você tem hoje"></label>
-     <label>Reserva mínima (R$)<input id="rs" type="number" step="0.01" min="0" value="0"></label>
-    </div>
-    <div class="row">
-     <label>Margem por giro (%)<input id="mg" type="number" step="0.1"></label>
-     <label>Dias para vender um lote<input id="dg" type="number" min="1" value="30"></label>
-    </div>
-    <div class="row">
-     <label>Reinvestir do caixa (%)<input id="ri" type="number" min="0" max="100" value="100"></label>
-     <label>Despesas por giro (R$)<input id="dp" type="number" step="0.01" min="0" value="0"></label>
-    </div>
-    <label>Quantos giros projetar<input id="ng" type="number" min="1" max="36" value="6"></label>
-   </form>
-   <p class="tot" id="mgh"></p>
-   <div id="prout"></div>
-  </div>
-  <div id="plan" hidden>
-   <form id="pf">
-    <label>Título<input id="pt" required autocomplete="off" placeholder="Ex.: Comprar lote de camisetas em janeiro"></label>
-    <label>Anotação<textarea id="px" rows="3" placeholder="Detalhes, valores, ideias…"></textarea></label>
-    <div class="row">
-     <label>Situação<select id="ps"><option value="ideia">Ideia</option><option value="planejado">Planejado</option><option value="andamento">Em andamento</option><option value="feito">Feito</option></select></label>
-     <label>Prazo<input id="pd" type="date"></label>
-    </div>
-    <button id="pb">Adicionar ao planejamento</button>
-   </form>
+    <div id="prk"></div>
+   </div>
+   <div class="card"><div id="prout"></div></div>
+  </section>
+
+  <section class="view" id="v-plan" hidden>
+   <div class="card">
+    <h2>Novo plano ou anotação</h2>
+    <form id="pf">
+     <label>Título<input id="pt" required autocomplete="off" placeholder="Ex.: Comprar lote de iPhone 13 em janeiro"></label>
+     <label>Anotação<textarea id="px" rows="3" placeholder="Detalhes, valores, ideias…"></textarea></label>
+     <div class="row">
+      <label>Situação<select id="ps"><option value="ideia">Ideia</option><option value="planejado">Planejado</option><option value="andamento">Em andamento</option><option value="feito">Feito</option></select></label>
+      <label>Prazo<input id="pd" type="date"></label>
+     </div>
+     <div class="ft"><button id="pb">Adicionar</button></div>
+    </form>
+   </div>
    <div id="pl"></div>
-  </div>
- </section>
+  </section>
+  <p id="st">Conectando…</p>
+ </main>
 </div>
-</main>
+</div>
+
+<!-- lançamento -->
+<dialog id="dm"><div class="dh"><h2 id="dmt">Novo lançamento</h2><button type="button" class="x" data-close aria-label="Fechar">Fechar</button></div>
+ <form id="f">
+  <div class="seg" role="group" aria-label="Tipo"><button type="button" id="tc" class="on">Compra (saída)</button><button type="button" id="tv">Venda (entrada)</button></div>
+  <label>Produto<input id="item" list="itens" required autocomplete="off" placeholder="Ex.: iPhone 13 128GB"></label>
+  <datalist id="itens"></datalist>
+  <div class="row">
+   <label>Quantidade<input id="qtd" type="number" min="0.01" step="any" value="1" required></label>
+   <label>Valor unitário (R$)<input id="val" type="number" min="0" step="0.01" required></label>
+  </div>
+  <div class="row">
+   <label>Data<input id="data" type="date" required></label>
+   <label id="lp"><span>Fornecedor</span><input id="parte" list="pessoas" autocomplete="off"></label>
+  </div>
+  <datalist id="pessoas"></datalist>
+  <label>Observação<input id="obs" autocomplete="off" placeholder="Ex.: IMEI, estado, forma de pagamento"></label>
+  <div class="prev" id="tt">Total: <b>R$ 0,00</b></div>
+  <div class="ft"><button type="button" class="g" data-close>Cancelar</button><button id="sv">Salvar compra</button></div>
+ </form>
+</dialog>
+
+<!-- produto -->
+<dialog id="dp2"><div class="dh"><h2 id="dpt">Novo produto</h2><button type="button" class="x" data-close aria-label="Fechar">Fechar</button></div>
+ <form id="pdf">
+  <div class="row">
+   <label>Linha<select id="pl2"></select></label>
+   <label>Marca<input id="pma" list="marcas" autocomplete="off"></label>
+  </div>
+  <datalist id="marcas"></datalist>
+  <div class="row">
+   <label>Modelo<input id="pmo" list="modelos" autocomplete="off"></label>
+   <label>Variação<input id="pva" list="vars" autocomplete="off" placeholder="128GB, cor, 4K…"></label>
+  </div>
+  <datalist id="modelos"></datalist>
+  <datalist id="vars"><option value="64GB"><option value="128GB"><option value="256GB"><option value="512GB"><option value="1TB"><option value="Seminovo"><option value="Vitrine"><option value="Lacrado"><option value="4K"><option value="2GB/16GB"><option value="4GB/32GB"><option value="4GB/64GB"></datalist>
+  <label>Nome do produto<input id="pn" required autocomplete="off" placeholder="Preenchido pela marca e modelo"></label>
+  <div class="row">
+   <label>Preço de custo (R$)<input id="pc" type="number" step="0.01" min="0" required></label>
+   <label>Preço de venda (R$)<input id="pv" type="number" step="0.01" min="0" required></label>
+  </div>
+  <div class="row">
+   <label>Despesas por unidade (R$)<input id="pe" type="number" step="0.01" min="0" value="0" placeholder="Frete, taxa, película"></label>
+   <label>Estoque mínimo<input id="pm" type="number" min="0" step="any"></label>
+  </div>
+  <label>Fornecedor<input id="pf2" list="forns" autocomplete="off"></label>
+  <datalist id="forns"></datalist>
+  <label>Observação<input id="po" autocomplete="off"></label>
+  <div class="prev" id="pcalc">Informe custo e venda para ver o lucro.</div>
+  <div class="ft"><button type="button" class="g" data-close>Cancelar</button><button id="pbt">Salvar produto</button></div>
+ </form>
+</dialog>
+
+<!-- contato -->
+<dialog id="dc"><div class="dh"><h2 id="dct">Novo contato</h2><button type="button" class="x" data-close aria-label="Fechar">Fechar</button></div>
+ <form id="cf">
+  <label>Nome<input id="cn" required autocomplete="off"></label>
+  <div class="row">
+   <label>Tipo<select id="ctp"><option value="cliente">Cliente</option><option value="fornecedor">Fornecedor</option><option value="ambos">Cliente e fornecedor</option></select></label>
+   <label>Telefone / WhatsApp<input id="ctel" type="tel" autocomplete="off" placeholder="(11) 99999-9999"></label>
+  </div>
+  <div class="row">
+   <label>E-mail<input id="cem" type="email" autocomplete="off"></label>
+   <label>Instagram<input id="cig" autocomplete="off" placeholder="@perfil"></label>
+  </div>
+  <div class="row">
+   <label>CPF / CNPJ<input id="cdoc" autocomplete="off"></label>
+   <label>Cidade<input id="ccid" autocomplete="off"></label>
+  </div>
+  <label>Observação<textarea id="cob" rows="2" placeholder="O que costuma comprar, condições, endereço…"></textarea></label>
+  <div class="ft"><button type="button" class="g" data-close>Cancelar</button><button id="cbt">Salvar contato</button></div>
+ </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
 <script>
 {
 const $=i=>document.getElementById(i);
-const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const brl=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fdata=s=>{const[a,m,d]=String(s).split('-');return d?`${d}/${m}/${a}`:esc(s)};
-let tipo='compra',vista='h',rows=[],db=null;
-$('data').value=hoje();
-
-function setTipo(t){tipo=t;$('tc').className=t==='compra'?'on':'';$('tv').className=t==='venda'?'on v':'';
- $('lp').firstChild.textContent=t==='compra'?'Fornecedor':'Cliente';$('sv').textContent=t==='compra'?'Salvar compra':'Salvar venda';total()}
-$('tc').onclick=()=>setTipo('compra');$('tv').onclick=()=>setTipo('venda');
-function total(){$('tt').textContent='Total: '+brl((+$('qtd').value||0)*(+$('val').value||0))}
-$('qtd').oninput=total;$('val').oninput=total;
-document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{vista=b.dataset.v;document.querySelectorAll('[data-v]').forEach(x=>x.className=x===b?'on':'');
- const p=vista==='p',pr=vista==='pr',pd=vista==='pd';$('plan').hidden=!p;$('proj').hidden=!pr;$('prod').hidden=!pd;$('out').hidden=p||pr||pd;$('q').placeholder=p?'Buscar anotação':'Buscar item ou pessoa';
- if(vista==='in')setTipo('venda');if(vista==='out')setTipo('compra');render()});
-let prods=[],editId=null;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const pct=n=>isFinite(n)?n.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'—';
-const conta=o=>{const l=o.venda-o.custo-(o.desp||0);return{l,mg:o.venda?l/o.venda*100:NaN,mk:o.custo?l/o.custo*100:NaN}};
-function pcalc(){const o={custo:+$('pc').value||0,venda:+$('pv').value||0,desp:+$('pe').value||0};const k=conta(o);
- $('pcalc').innerHTML=o.venda?`Lucro por unidade: <b class="${k.l<0?'neg':'pos'}">${brl(k.l)}</b> · Margem: <b>${pct(k.mg)}</b> · Markup: <b>${pct(k.mk)}</b>`:''}
-['pc','pv','pe'].forEach(i=>$(i).addEventListener('input',pcalc));
-function limpaProd(){editId=null;['pn','pc','pv','pg','pf2','pm','po'].forEach(i=>$(i).value='');$('pe').value=0;$('pbt').textContent='Salvar produto';$('pcan').hidden=true;pcalc()}
-$('pcan').onclick=limpaProd;
-function renderProd(c){const q=$('q').value.trim().toLowerCase();const est={};c.it.forEach(o=>est[o.nome.toLowerCase()]=o);
- const l=prods.filter(o=>!q||(o.nome+' '+(o.cat||'')+' '+(o.forn||'')).toLowerCase().includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome));
- $('pdl').innerHTML=l.length?`<table class="stack"><thead><tr><th>Produto</th><th class="n">Custo</th><th class="n">Venda</th><th class="n">Lucro/un.</th><th class="n">Margem</th><th class="n">Estoque</th><th></th></tr></thead><tbody>${l.map(o=>{const k=conta(o),e=est[o.nome.trim().toLowerCase()],q2=e?Math.round(e.q*100)/100:0,baixo=o.min!==''&&o.min!=null&&q2<=+o.min;
-  return`<tr><td><b>${esc(o.nome)}</b>${o.cat||o.forn?`<br><small style="color:var(--mu)">${esc([o.cat,o.forn].filter(Boolean).join(' · '))}</small>`:''}${o.obs?`<br><small style="color:var(--mu)">${esc(o.obs)}</small>`:''}</td><td class="n">${brl(o.custo)}${o.desp?`<br><small style="color:var(--mu)">+ ${brl(o.desp)} desp.</small>`:''}</td><td class="n">${brl(o.venda)}</td><td class="n ${k.l<0?'neg':'pos'}">${brl(k.l)}</td><td class="n">${pct(k.mg)}<br><small style="color:var(--mu)">markup ${pct(k.mk)}</small></td><td class="n ${baixo?'neg':''}">${q2.toLocaleString('pt-BR')}${baixo?'<br><small>repor</small>':''}${e?.q>0?`<br><small style="color:var(--mu)">vale ${brl(q2*o.venda)}</small>`:''}</td><td class="n"><button class="x" data-ed="${esc(o.id)}">Editar</button><button class="x" data-dp="${esc(o.id)}">Excluir</button></td></tr>`}).join('')}</tbody></table>
- <p class="tot">Margem = lucro ÷ preço de venda. Markup = lucro ÷ custo. O estoque vem dos lançamentos de compra e venda com o mesmo nome.</p>`
-  :`<div class="empty">${prods.length?'Nada encontrado.':'Nenhum produto cadastrado ainda.'}</div>`}
-$('pdl').onclick=async e=>{const d=e.target.dataset||{};
- if(d.ed){const o=prods.find(x=>x.id===d.ed);if(!o)return;editId=o.id;$('pn').value=o.nome;$('pc').value=o.custo;$('pv').value=o.venda;$('pe').value=o.desp||0;$('pg').value=o.cat||'';$('pf2').value=o.forn||'';$('pm').value=o.min??'';$('po').value=o.obs||'';$('pbt').textContent='Salvar alterações';$('pcan').hidden=false;pcalc();$('pn').focus();return}
- if(d.dp&&db){if(d.c!=='1'){e.target.dataset.c='1';e.target.textContent='Confirmar?';return}try{await db.doc('produtos/'+d.dp).delete()}catch(err){alert2(err)}}};
-$('pdf').onsubmit=async e=>{e.preventDefault();if(!db)return;
- const o={nome:$('pn').value.trim(),custo:+$('pc').value||0,venda:+$('pv').value||0,desp:+$('pe').value||0,cat:$('pg').value.trim(),forn:$('pf2').value.trim(),min:$('pm').value,obs:$('po').value.trim(),t:new Date().toISOString()};if(!o.nome)return;
- $('pbt').disabled=true;try{await db.doc('produtos/'+(editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6))).set(o);limpaProd()}catch(err){alert2(err)}$('pbt').disabled=false};
-// ao escolher item no lançamento, sugere o preço do cadastro
-$('item').addEventListener('change',()=>{const o=prods.find(x=>x.nome.toLowerCase()===$('item').value.trim().toLowerCase());if(o&&!$('val').value){$('val').value=tipo==='compra'?o.custo:o.venda;total()}});
-let cfg={},cfgT;
-function margemHist(c){const custo=c.V-c.L;return custo>0?c.L/custo*100:null}
-function renderProj(c){const mh=margemHist(c);
- $('mgh').textContent=mh==null?'Ainda sem vendas registradas: use uma margem estimada.':`Sua margem média real até agora: ${mh.toLocaleString('pt-BR',{maximumFractionDigits:1})}% sobre o custo. Em estoque, pelo custo: ${brl(c.E)}.`;
- if($('mg').value===''&&cfg.mg==null)$('mg').value=mh!=null?mh.toFixed(1):30;
- const n=v=>+$(v).value||0;let cap=n('cx');const rs=n('rs'),mg=n('mg')/100,dg=Math.max(n('dg'),1),ri=Math.min(n('ri'),100)/100,dp=n('dp'),ng=Math.min(Math.max(n('ng'),1),36);
- if(!cap){$('prout').innerHTML='<div class="empty">Informe seu caixa atual para ver a projeção.</div>';return}
- const L=[];const ini=cap;const d0=new Date();
- for(let i=1;i<=ng;i++){const inv=Math.max(cap-rs,0)*ri;const venda=inv*(1+mg);const luc=venda-inv-dp;cap=cap+luc;
-  const d=new Date(d0);d.setDate(d.getDate()+dg*i);L.push({i,inv,venda,luc,cap,d})}
- const mx=Math.max(...L.map(x=>Math.abs(x.cap)),ini,1);
- $('prout').innerHTML=`<div class="kpis" style="margin:8px 0 14px"><div class="k"><span>Caixa em ${L.at(-1).d.toLocaleDateString('pt-BR')}</span><b>${brl(cap)}</b></div><div class="k lucro"><span>Lucro no período</span><b>${brl(cap-ini)}</b></div><div class="k"><span>Crescimento</span><b>${((cap/ini-1)*100).toLocaleString('pt-BR',{maximumFractionDigits:1})}%</b></div></div>
- <table class="stack"><thead><tr><th>Giro</th><th class="n">Investe em mercadoria</th><th class="n">Vende por</th><th class="n">Lucro</th><th>Caixa no fim</th></tr></thead><tbody>${L.map(x=>`<tr><td>${x.i}º · ${x.d.toLocaleDateString('pt-BR')}</td><td class="n">${brl(x.inv)}</td><td class="n">${brl(x.venda)}</td><td class="n ${x.luc<0?'neg':'pos'}">${brl(x.luc)}</td><td>${brl(x.cap)}<div class="bar"><i style="width:${Math.max(x.cap,0)/mx*100}%"></i></div></td></tr>`).join('')}</tbody></table>
- <p class="tot">Projeção simples: supõe que cada lote é vendido inteiro no prazo com a margem informada. Use como referência, não como garantia.</p>`}
-$('prf').oninput=()=>{render();clearTimeout(cfgT);cfgT=setTimeout(()=>{if(!db)return;const o={};['cx','rs','mg','dg','ri','dp','ng'].forEach(i=>o[i]=$(i).value);db.doc('config/proj').set(o).catch(alert2)},800)};
-$('prf').onsubmit=e=>e.preventDefault();
-let notas=[];const SIT={ideia:'Ideia',planejado:'Planejado',andamento:'Em andamento',feito:'Feito'};
-function renderPlan(){const q=$('q').value.trim().toLowerCase();
- const l=notas.filter(n=>!q||(n.titulo+' '+(n.texto||'')).toLowerCase().includes(q)).sort((a,b)=>(a.sit==='feito')-(b.sit==='feito')||(a.prazo||'9').localeCompare(b.prazo||'9')||b.t.localeCompare(a.t));
- $('pl').innerHTML=l.length?l.map(n=>`<div class="note ${n.sit==='feito'?'feito':''}"><h3>${esc(n.titulo)}</h3>${n.texto?`<p>${esc(n.texto)}</p>`:''}<div class="meta"><select data-s="${esc(n.id)}" aria-label="Situação">${Object.entries(SIT).map(([k,v])=>`<option value="${k}"${n.sit===k?' selected':''}>${v}</option>`).join('')}</select>${n.prazo?`<span>Prazo: ${fdata(n.prazo)}</span>`:''}<button class="x" data-dn="${esc(n.id)}">Excluir</button></div></div>`).join('')
-  :`<div class="empty">${notas.length?'Nada encontrado.':'Nenhuma anotação ainda. Escreva seus planos acima.'}</div>`}
-$('pl').onchange=async e=>{const id=e.target.dataset.s;if(!id||!db)return;try{await db.doc('notas/'+id).update({sit:e.target.value})}catch(err){$('st').textContent='Erro: '+err.message}};
-$('pl').onclick=async e=>{const id=e.target.dataset?.dn;if(!id||!db)return;
- if(e.target.dataset.c!=='1'){e.target.dataset.c='1';e.target.textContent='Confirmar?';return}
- try{await db.doc('notas/'+id).delete()}catch(err){$('st').textContent='Erro: '+err.message}};
-$('pf').onsubmit=async e=>{e.preventDefault();if(!db)return;const n={titulo:$('pt').value.trim(),texto:$('px').value.trim(),sit:$('ps').value,prazo:$('pd').value,t:new Date().toISOString()};if(!n.titulo)return;
- $('pb').disabled=true;try{await db.doc('notas/'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)).set(n);$('pt').value='';$('px').value='';$('pd').value='';$('ps').value='ideia'}catch(err){alert2(err)}$('pb').disabled=false};
-const alert2=err=>$('st').textContent='Erro ao salvar: '+err.message;
+const low=s=>String(s||'').trim().toLowerCase();
+const opts=a=>a.map(n=>`<option value="${esc(n)}">`).join('');
+let tipo='compra',vista='painel',rows=[],prods=[],conts=[],notas=[],db=null,cfg={},cfgT,editMov=null,editProd=null,editCont=null,fLinha='',fTipo='';
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
+const erro=err=>toast('Erro: '+(err?.message||err));
+
+/* catálogo de marcas e modelos */
+const S=(p,a)=>a.map(x=>p+x);
+const CAT={
+ 'Celular':{'Apple':S('iPhone ',['11','11 Pro','11 Pro Max','12','12 mini','12 Pro','12 Pro Max','13','13 mini','13 Pro','13 Pro Max','14','14 Plus','14 Pro','14 Pro Max','15','15 Plus','15 Pro','15 Pro Max','16','16 Plus','16 Pro','16 Pro Max','16e','17','17 Pro','17 Pro Max','Air','SE (2ª geração)','SE (3ª geração)','XR','XS','XS Max']),
+  'Samsung':S('Galaxy ',['A05','A05s','A06','A15','A16','A25','A26','A35','A36','A55','A56','M15','M35','M55','S22','S23','S23 FE','S23 Ultra','S24','S24 FE','S24+','S24 Ultra','S25','S25+','S25 Ultra','S25 Edge','Z Flip5','Z Flip6','Z Flip7','Z Fold5','Z Fold6','Z Fold7']),
+  'Xiaomi':['Redmi 13C','Redmi 14C','Redmi 13','Redmi A3','Redmi Note 13','Redmi Note 13 Pro','Redmi Note 13 Pro+','Redmi Note 14','Redmi Note 14 Pro','Redmi Note 14 Pro+','Poco C65','Poco M6 Pro','Poco X6','Poco X6 Pro','Poco X7','Poco X7 Pro','Poco F6','Poco F7','Xiaomi 14','Xiaomi 14T','Xiaomi 14T Pro','Xiaomi 15'],
+  'Motorola':S('Moto ',['E14','E15','G04','G05','G15','G24','G34','G35','G54','G55','G75','G84','G85','Edge 40','Edge 40 Neo','Edge 50','Edge 50 Fusion','Edge 50 Neo','Edge 50 Pro','Edge 50 Ultra','Razr 40','Razr 50','Razr 50 Ultra']),
+  'Realme':['C53','C61','C63','C65','C67','Note 50','12','12+','12 Pro','12 Pro+','GT 6'],
+  'Infinix':['Smart 8','Hot 40i','Hot 40 Pro','Hot 50','Note 40','Note 40 Pro','GT 20 Pro'],
+  'Asus':['Zenfone 10','Zenfone 11 Ultra','ROG Phone 8']},
+ 'TV Box':{'HTV':['HTV 5','HTV 6','HTV 6+','HTV 7','HTV 8'],'BTV':['BTV B11','BTV B12','BTV B13'],
+  'Xiaomi':['Mi Box S (2ª geração)','TV Stick 4K','TV Box S'],'Amazon':['Fire TV Stick Lite','Fire TV Stick','Fire TV Stick 4K','Fire TV Stick 4K Max','Fire TV Cube'],
+  'Google':['Chromecast com Google TV','Chromecast com Google TV (HD)','Google TV Streamer'],'Roku':['Roku Express','Roku Express 4K','Roku Streaming Stick 4K'],
+  'Apple':['Apple TV 4K','Apple TV HD'],'Genérico':['MXQ Pro 4K','TX3 Mini','X96 Mini','Tanix TX6']},
+ 'Smart TV':Object.fromEntries(['Samsung','LG','TCL','Philco','AOC','Semp','Philips','Multilaser','Xiaomi','Hisense','Sony'].map(m=>[m,['32"','40"','43"','50"','55"','58"','65"','75"'].map(t=>t+' Smart TV')])),
+ 'Tablet':{'Apple':['iPad (9ª geração)','iPad (10ª geração)','iPad (11ª geração)','iPad mini (6ª geração)','iPad mini (A17 Pro)','iPad Air M2','iPad Air M3','iPad Pro M4'],
+  'Samsung':S('Galaxy Tab ',['A8','A9','A9+','S6 Lite','S9','S9 FE','S9 FE+','S10 FE','S10 Ultra']),'Xiaomi':['Redmi Pad SE','Redmi Pad Pro','Xiaomi Pad 6','Xiaomi Pad 7'],'Lenovo':['Tab M8','Tab M9','Tab M10','Tab M11','Tab P12'],'Multilaser':['M7','M8','M10']},
+ 'Smartwatch':{'Apple':S('Apple Watch ',['SE','Series 8','Series 9','Series 10','Series 11','Ultra 2']),'Samsung':S('Galaxy Watch',['4','5','6','6 Classic','7','8','FE','Ultra']),'Xiaomi':['Redmi Watch 4','Redmi Watch 5','Smart Band 8','Smart Band 9'],'Amazfit':['Bip 5','GTS 4','GTR 4','Balance','Active'],'Huawei':['Watch Fit 3','Band 9']},
+ 'Fone de ouvido':{'Apple':['AirPods (2ª geração)','AirPods (3ª geração)','AirPods 4','AirPods 4 com cancelamento de ruído','AirPods Pro (2ª geração)','AirPods Pro 3','AirPods Max'],'Samsung':S('Galaxy Buds',[' FE','2 Pro','3','3 Pro']),'JBL':['Tune 510BT','Tune 520BT','Tune 720BT','Wave Buds','Wave Flex','Tune Buds'],'Xiaomi':['Redmi Buds 4','Redmi Buds 5','Redmi Buds 6'],'QCY':['T13','HT05','Melobuds']},
+ 'Acessório':{'Genérico':['Carregador 20W USB-C','Carregador 25W','Cabo USB-C','Cabo Lightning','Cabo USB-C para Lightning','Película de vidro','Película 3D','Capinha','Capa anti-impacto','Suporte veicular','Power bank 10.000mAh','Power bank 20.000mAh','Caixa de som Bluetooth','Controle remoto'],'Apple':['Carregador 20W USB-C','Cabo USB-C 1m','MagSafe'],'Samsung':['Carregador 25W','Carregador 45W','Cabo USB-C']},
+ 'Videogame':{'Sony':['PlayStation 5','PlayStation 5 Slim','PlayStation 5 Pro','DualSense'],'Microsoft':['Xbox Series S','Xbox Series X','Controle Xbox'],'Nintendo':['Switch','Switch OLED','Switch Lite','Switch 2']},
+ 'Notebook':{'Apple':['MacBook Air M1','MacBook Air M2','MacBook Air M3','MacBook Air M4','MacBook Pro M4'],'Samsung':['Galaxy Book3','Galaxy Book4'],'Lenovo':['IdeaPad 1','IdeaPad 3','IdeaPad Slim 3','ThinkPad E14'],'Dell':['Inspiron 15','Vostro 15'],'Acer':['Aspire 5','Aspire Go','Nitro V'],'Asus':['Vivobook 15','TUF Gaming']},
+ 'Outro':{}
+};
+$('pl2').innerHTML=Object.keys(CAT).map(l=>`<option>${l}</option>`).join('');
+function marcasDe(l){return Object.keys(CAT[l]||{})}
+function syncMarcas(){const l=$('pl2').value;$('marcas').innerHTML=opts(marcasDe(l));syncModelos()}
+function syncModelos(){const l=$('pl2').value,m=Object.keys(CAT[l]||{}).find(x=>low(x)===low($('pma').value));$('modelos').innerHTML=opts(m?CAT[l][m]:Object.values(CAT[l]||{}).flat())}
+let nomeAuto=true;
+function autoNome(){if(!nomeAuto)return;const m=$('pma').value.trim(),mo=$('pmo').value.trim(),v=$('pva').value.trim();
+ const base=mo&&(low(mo).startsWith(low(m))||/^(iphone|ipad|airpods|apple|macbook|galaxy|redmi|poco|moto|playstation|xbox|switch|fire tv|chromecast|roku)/i.test(mo))||['Genérico',''].includes(m)?mo:[m,mo].filter(Boolean).join(' ');$('pn').value=[base,v].filter(Boolean).join(' ')}
+$('pl2').onchange=()=>{syncMarcas();autoNome()};
+$('pma').oninput=()=>{syncModelos();autoNome()};
+$('pmo').oninput=autoNome;$('pva').oninput=autoNome;
+$('pn').oninput=()=>nomeAuto=!$('pn').value;
+
+/* menu */
+const ICO={painel:'<path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 8h6V4h-6z"/>',mov:'<path d="M7 4v16M7 4L3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4"/>',in:'<path d="M12 4v12M6 10l6 6 6-6M4 20h16"/>',out:'<path d="M12 20V8M6 14l6-6 6 6M4 4h16"/>',est:'<path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10"/>',prod:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',cont:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5.5"/>',proj:'<path d="M3 3v18h18M7 15l4-4 3 3 6-7"/>',plan:'<path d="M9 4h6M8 2h8v4H8zM6 4H5a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-1M8 12l2 2 4-4M8 18h8"/>'};
+const NAV=[['painel','Painel'],['mov','Lançamentos'],['in','Entradas'],['out','Saídas'],['est','Estoque e lucro'],['prod','Produtos'],['cont','Clientes e fornecedores'],['proj','Projeção'],['plan','Planejamento']];
+$('nav').innerHTML=NAV.map(([k,t])=>`<button type="button" data-go="${k}" title="${t}"><svg class="i" viewBox="0 0 24 24">${ICO[k]}</svg><span class="lb">${t}</span></button>`).join('');
+const PH={painel:'Buscar',mov:'Buscar produto, pessoa ou observação',in:'Buscar venda',out:'Buscar compra',est:'Buscar produto',prod:'Buscar produto, marca ou fornecedor',cont:'Buscar nome, telefone ou cidade',proj:'Buscar',plan:'Buscar anotação'};
+function go(v,push=true){if(!NAV.some(n=>n[0]===v))v='painel';vista=v;
+ document.querySelectorAll('#nav [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===v));
+ document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
+ $('ttl').textContent=NAV.find(n=>n[0]===v)[1];$('q').placeholder=PH[v];$('q').hidden=v==='painel'||v==='proj';
+ $('kpis').hidden=!['painel','mov','in','out','est'].includes(v);
+ document.body.classList.remove('open');if(push&&location.hash!=='#'+v)history.replaceState(null,'','#'+v);render();scrollTo(0,0)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();go(b.dataset.go)}});
+addEventListener('hashchange',()=>go(location.hash.slice(1),false));
+try{if(localStorage.getItem('mini')==='1')document.body.classList.add('mini')}catch{}
+$('fold').onclick=()=>{const m=document.body.classList.toggle('mini');$('fold').title=m?'Expandir menu':'Recolher menu';try{localStorage.setItem('mini',m?'1':'0')}catch{}};
+$('ham').onclick=()=>document.body.classList.add('open');$('bk').onclick=()=>document.body.classList.remove('open');
 $('q').oninput=render;
+
+/* diálogos */
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+function arm(b,fn){if(b.dataset.c!=='1'){b.dataset.c='1';const t=b.textContent;b.textContent='Confirmar?';setTimeout(()=>{if(b.isConnected){b.dataset.c='';b.textContent=t}},3000);return}fn()}
+
+/* lançamentos */
+function setTipo(t){tipo=t;$('tc').className=t==='compra'?'on':'';$('tv').className=t==='venda'?'on v':'';
+ $('lp').firstChild.textContent=t==='compra'?'Fornecedor':'Cliente';$('sv').textContent=editMov?'Salvar alterações':t==='compra'?'Salvar compra':'Salvar venda';
+ $('pessoas').innerHTML=opts(conts.filter(c=>c.tipo==='ambos'||c.tipo===(t==='compra'?'fornecedor':'cliente')).map(c=>c.nome));total()}
+$('tc').onclick=()=>setTipo('compra');$('tv').onclick=()=>setTipo('venda');
+function total(){const v=(+$('qtd').value||0)*(+$('val').value||0);const o=prods.find(x=>low(x.nome)===low($('item').value));
+ let h=`Total: <b>${brl(v)}</b>`;if(o&&tipo==='venda'&&v){const l=v-(+$('qtd').value||0)*((o.custo||0)+(o.desp||0));h+=` · Lucro estimado: <b class="${l<0?'neg':'pos'}">${brl(l)}</b>`}$('tt').innerHTML=h}
+$('qtd').oninput=total;$('val').oninput=total;
+$('item').addEventListener('change',()=>{const o=prods.find(x=>low(x.nome)===low($('item').value));if(o&&!$('val').value){$('val').value=tipo==='compra'?o.custo:o.venda}if(o&&!$('parte').value&&tipo==='compra'&&o.forn)$('parte').value=o.forn;total()});
+function abreMov(t,r){editMov=r?.id||null;$('dmt').textContent=r?'Editar lançamento':'Novo lançamento';
+ $('item').value=r?.item||'';$('qtd').value=r?.qtd??1;$('val').value=r?.valor??'';$('data').value=r?.data||hoje();$('parte').value=r?.parte||'';$('obs').value=r?.obs||'';
+ setTipo(r?.tipo||t);$('dm').showModal();$('item').focus()}
+$('nb').onclick=()=>abreMov(vista==='in'?'venda':'compra');
+$('f').onsubmit=async e=>{e.preventDefault();if(!db){toast('Sem conexão com o banco: não foi salvo.');return}
+ const old=editMov&&rows.find(x=>x.id===editMov);
+ const r={tipo,item:$('item').value.trim(),qtd:+$('qtd').value,valor:+$('val').value||0,data:$('data').value,parte:$('parte').value.trim(),obs:$('obs').value.trim(),t:old?.t||new Date().toISOString()};
+ if(!r.item||!(r.qtd>0))return;$('sv').disabled=true;
+ try{await db.doc('mov/'+(editMov||uid())).set(r);$('dm').close();toast(editMov?'Lançamento atualizado':(tipo==='venda'?'Venda salva':'Compra salva'))}catch(err){erro(err)}$('sv').disabled=false};
 
 // custo médio móvel: venda baixa o estoque pelo custo médio do momento
 function calc(){
- const s=[...rows].sort((a,b)=>(a.data+a.t).localeCompare(b.data+b.t));
- const it={};let C=0,V=0,L=0;const lucro={};
- for(const r of s){const k=r.item.trim().toLowerCase();const o=it[k]||(it[k]={nome:r.item.trim(),q:0,custo:0,comp:0,vend:0,lucro:0});
-  const tot=r.qtd*r.valor;
+ const s=[...rows].sort((a,b)=>(a.data+a.t).localeCompare(b.data+b.t));const it={};let C=0,V=0,L=0;const lucro={};
+ for(const r of s){const k=low(r.item);const o=it[k]||(it[k]={nome:r.item.trim(),q:0,custo:0,comp:0,vend:0,lucro:0});const tot=r.qtd*r.valor;
   if(r.tipo==='compra'){o.q+=r.qtd;o.custo+=tot;o.comp+=tot;C+=tot}
-  else{const cm=o.q>0?o.custo/o.q:0;const baixa=Math.min(r.qtd,Math.max(o.q,0))*cm;const lc=tot-baixa;
-   o.custo-=baixa;o.q-=r.qtd;if(o.q<=0)o.custo=0;o.vend+=tot;o.lucro+=lc;V+=tot;L+=lc;lucro[r.id]=lc}}
+  else{const cm=o.q>0?o.custo/o.q:0;const baixa=Math.min(r.qtd,Math.max(o.q,0))*cm;const lc=tot-baixa;o.custo-=baixa;o.q-=r.qtd;if(o.q<=0)o.custo=0;o.vend+=tot;o.lucro+=lc;V+=tot;L+=lc;lucro[r.id]=lc}}
  return{it:Object.values(it),C,V,L,E:Object.values(it).reduce((a,o)=>a+Math.max(o.custo,0),0),lucro}}
 
+function tabMov(l,c,curta){return l.length?`<table class="stack"><thead><tr><th>Data</th><th>Tipo</th><th>Produto</th>${curta?'':'<th class="n">Qtd × valor</th>'}<th class="n">Total</th><th class="n">Lucro</th>${curta?'':'<th></th>'}</tr></thead><tbody>${l.map(r=>{const lc=c.lucro[r.id];
+ return`<tr><td>${fdata(r.data)}</td><td><span class="tag ${r.tipo==='venda'?'v':''}">${r.tipo==='venda'?'Entrada':'Saída'}</span></td><td>${esc(r.item)}${r.parte?`<br><small class="m">${esc(r.parte)}</small>`:''}${r.obs&&!curta?`<br><small class="m">${esc(r.obs)}</small>`:''}</td>${curta?'':`<td class="n">${r.qtd.toLocaleString('pt-BR')} × ${brl(r.valor)}</td>`}<td class="n">${brl(r.qtd*r.valor)}</td><td class="n ${lc==null?'':lc<0?'neg':'pos'}">${lc==null?'':brl(lc)}</td>${curta?'':`<td class="n"><button class="x" data-em="${esc(r.id)}">Editar</button><button class="x" data-dm="${esc(r.id)}">Excluir</button></td>`}</tr>`}).join('')}</tbody></table>`
+ :`<div class="empty">${rows.length?'Nada encontrado.':'Nenhum lançamento ainda. Use “Novo lançamento” no topo.'}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-em],[data-dm]');if(!b)return;
+ if(b.dataset.em){abreMov('compra',rows.find(x=>x.id===b.dataset.em));return}
+ arm(b,async()=>{try{await db.doc('mov/'+b.dataset.dm).delete();toast('Lançamento excluído')}catch(err){erro(err)}})});
+
+/* produtos */
+const conta=o=>{const l=(o.venda||0)-(o.custo||0)-(o.desp||0);return{l,mg:o.venda?l/o.venda*100:NaN,mk:o.custo?l/o.custo*100:NaN}};
+function pcalc(){const o={custo:+$('pc').value||0,venda:+$('pv').value||0,desp:+$('pe').value||0};const k=conta(o);
+ $('pcalc').innerHTML=o.venda?`Lucro por unidade: <b class="${k.l<0?'neg':'pos'}">${brl(k.l)}</b> · Margem <b>${pct(k.mg)}</b> · Markup <b>${pct(k.mk)}</b>`:'Informe custo e venda para ver o lucro.'}
+['pc','pv','pe'].forEach(i=>$(i).addEventListener('input',pcalc));
+function abreProd(o){editProd=o?.id||null;$('dpt').textContent=o?'Editar produto':'Novo produto';$('pbt').textContent=o?'Salvar alterações':'Salvar produto';
+ $('pl2').value=o?.cat&&CAT[o.cat]?o.cat:(fLinha||'Celular');syncMarcas();
+ const set={pma:o?.marca,pmo:o?.modelo,pva:o?.var,pn:o?.nome,pc:o?.custo,pv:o?.venda,pe:o?.desp??0,pm:o?.min,pf2:o?.forn,po:o?.obs};for(const k in set)$(k).value=set[k]??'';
+ nomeAuto=!o;syncModelos();pcalc();$('forns').innerHTML=opts(conts.filter(c=>c.tipo!=='cliente').map(c=>c.nome));$('dp2').showModal();$('pma').focus()}
+$('np').onclick=()=>abreProd();
+$('pdf').onsubmit=async e=>{e.preventDefault();if(!db){toast('Sem conexão com o banco.');return}
+ const o={nome:$('pn').value.trim(),cat:$('pl2').value,marca:$('pma').value.trim(),modelo:$('pmo').value.trim(),var:$('pva').value.trim(),custo:+$('pc').value||0,venda:+$('pv').value||0,desp:+$('pe').value||0,forn:$('pf2').value.trim(),min:$('pm').value,obs:$('po').value.trim(),t:new Date().toISOString()};if(!o.nome)return;
+ $('pbt').disabled=true;try{await db.doc('produtos/'+(editProd||uid())).set(o);$('dp2').close();toast('Produto salvo')}catch(err){erro(err)}$('pbt').disabled=false};
+function renderProd(c){const q=low($('q').value);const est={};c.it.forEach(o=>est[low(o.nome)]=o);
+ const linhas=[...new Set(prods.map(o=>o.cat||'Outro'))].sort();
+ $('lnf').innerHTML=prods.length?['',...linhas].map(l=>`<button type="button" data-ln="${esc(l)}" class="${fLinha===l?'on':''}">${l?esc(l):'Todas as linhas'}</button>`).join(''):'';
+ const l=prods.filter(o=>(!fLinha||(o.cat||'Outro')===fLinha)&&(!q||[o.nome,o.cat,o.marca,o.modelo,o.forn].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.nome.localeCompare(b.nome));
+ $('pdl').innerHTML=l.length?`<table class="stack"><thead><tr><th>Produto</th><th class="n">Custo</th><th class="n">Venda</th><th class="n">Lucro/un.</th><th class="n">Margem</th><th class="n">Estoque</th><th></th></tr></thead><tbody>${l.map(o=>{const k=conta(o),e=est[low(o.nome)],q2=e?Math.round(e.q*100)/100:0,baixo=o.min!==''&&o.min!=null&&q2<=+o.min;
+  return`<tr><td><b>${esc(o.nome)}</b><br><span class="tag l">${esc(o.cat||'Outro')}</span> <small class="m">${esc([o.marca,o.forn].filter(Boolean).join(' · '))}</small>${o.obs?`<br><small class="m">${esc(o.obs)}</small>`:''}</td><td class="n">${brl(o.custo)}${o.desp?`<br><small class="m">+ ${brl(o.desp)} desp.</small>`:''}</td><td class="n">${brl(o.venda)}</td><td class="n ${k.l<0?'neg':'pos'}"><b>${brl(k.l)}</b></td><td class="n">${pct(k.mg)}<br><small class="m">markup ${pct(k.mk)}</small></td><td class="n ${baixo?'neg':''}">${q2.toLocaleString('pt-BR')}${baixo?'<br><small>repor</small>':''}</td><td class="n"><button class="x" data-ep="${esc(o.id)}">Editar</button><button class="x" data-xp="${esc(o.id)}">Excluir</button></td></tr>`}).join('')}</tbody></table>
+ <p class="tot">Margem = lucro ÷ preço de venda. Markup = lucro ÷ custo. O estoque vem dos lançamentos com o mesmo nome do produto.</p>`
+  :`<div class="empty">${prods.length?'Nada encontrado.':'Nenhum produto cadastrado. Clique em “Novo produto” e escolha linha, marca e modelo.'}</div>`}
+$('lnf').onclick=e=>{const b=e.target.closest('[data-ln]');if(b){fLinha=b.dataset.ln;render()}};
+$('pdl').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.ep)abreProd(prods.find(x=>x.id===b.dataset.ep));
+ if(b.dataset.xp)arm(b,async()=>{try{await db.doc('produtos/'+b.dataset.xp).delete();toast('Produto excluído')}catch(err){erro(err)}})};
+
+/* contatos */
+const TIPOS={cliente:'Cliente',fornecedor:'Fornecedor',ambos:'Cliente e fornecedor'};
+const ini=n=>n.trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase();
+function wa(t){let d=String(t||'').replace(/\D/g,'');if(!d)return'';if(d.length<=11)d='55'+d;return'https://wa.me/'+d}
+function abreCont(o){editCont=o?.id||null;$('dct').textContent=o?'Editar contato':'Novo contato';$('cbt').textContent=o?'Salvar alterações':'Salvar contato';
+ const set={cn:o?.nome,ctp:o?.tipo||(fTipo||'cliente'),ctel:o?.tel,cem:o?.email,cig:o?.ig,cdoc:o?.doc,ccid:o?.cidade,cob:o?.obs};for(const k in set)$(k).value=set[k]??'';$('dc').showModal();$('cn').focus()}
+$('nc').onclick=()=>abreCont();
+$('cf').onsubmit=async e=>{e.preventDefault();if(!db){toast('Sem conexão com o banco.');return}
+ const o={nome:$('cn').value.trim(),tipo:$('ctp').value,tel:$('ctel').value.trim(),email:$('cem').value.trim(),ig:$('cig').value.trim(),doc:$('cdoc').value.trim(),cidade:$('ccid').value.trim(),obs:$('cob').value.trim(),t:new Date().toISOString()};if(!o.nome)return;
+ $('cbt').disabled=true;try{await db.doc('contatos/'+(editCont||uid())).set(o);$('dc').close();toast('Contato salvo')}catch(err){erro(err)}$('cbt').disabled=false};
+function renderCont(){const q=low($('q').value);
+ $('ctf').innerHTML=[['','Todos'],['cliente','Clientes'],['fornecedor','Fornecedores']].map(([k,t])=>`<button type="button" data-tp="${k}" class="${fTipo===k?'on':''}">${t} <small>(${conts.filter(c=>!k||c.tipo===k||c.tipo==='ambos').length})</small></button>`).join('');
+ const l=conts.filter(c=>(!fTipo||c.tipo===fTipo||c.tipo==='ambos')&&(!q||[c.nome,c.tel,c.email,c.cidade,c.ig,c.obs].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.nome.localeCompare(b.nome));
+ $('ctl').innerHTML=l.length?l.map(c=>{const mv=rows.filter(r=>low(r.parte)===low(c.nome));const comp=mv.filter(r=>r.tipo==='compra').reduce((a,r)=>a+r.qtd*r.valor,0),vend=mv.filter(r=>r.tipo==='venda').reduce((a,r)=>a+r.qtd*r.valor,0);const ult=mv.map(r=>r.data).sort().at(-1);const w=wa(c.tel);
+  return`<div class="cc"><div class="hd"><div class="av ${c.tipo==='cliente'?'c':''}">${esc(ini(c.nome))}</div><div><h3>${esc(c.nome)}</h3><span class="tag ${c.tipo==='cliente'?'v':''}">${TIPOS[c.tipo]||'Contato'}</span></div></div>
+  ${c.tel?`<div class="ln"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>${esc(c.tel)}</div>`:''}
+  ${c.email?`<div class="ln"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>${esc(c.email)}</div>`:''}
+  ${c.ig?`<div class="ln"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></svg>${esc(c.ig)}</div>`:''}
+  ${c.cidade||c.doc?`<div class="ln"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>${esc([c.cidade,c.doc].filter(Boolean).join(' · '))}</div>`:''}
+  ${c.obs?`<div class="ln">${esc(c.obs)}</div>`:''}
+  <div class="st"><span>Comprou de você<b>${brl(vend)}</b></span><span>Você comprou<b>${brl(comp)}</b></span>${ult?`<span>Último<b>${fdata(ult)}</b></span>`:''}</div>
+  <div class="ac">${w?`<a class="wa" href="${esc(w)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="x" data-ec="${esc(c.id)}">Editar</button><button class="x" data-xc="${esc(c.id)}">Excluir</button></div></div>`}).join('')
+  :`<div class="empty card">${conts.length?'Nada encontrado.':'Nenhum contato ainda. Cadastre seus clientes e fornecedores com “Novo contato”.'}</div>`}
+$('ctf').onclick=e=>{const b=e.target.closest('[data-tp]');if(b){fTipo=b.dataset.tp;render()}};
+$('ctl').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.ec)abreCont(conts.find(x=>x.id===b.dataset.ec));
+ if(b.dataset.xc)arm(b,async()=>{try{await db.doc('contatos/'+b.dataset.xc).delete();toast('Contato excluído')}catch(err){erro(err)}})};
+
+/* projeção */
+function renderProj(c){const custo=c.V-c.L,mh=custo>0?c.L/custo*100:null;
+ $('mgh').textContent=mh==null?'Ainda sem vendas registradas: use uma margem estimada.':`Sua margem média real até agora: ${pct(mh)} sobre o custo. Em estoque, pelo custo: ${brl(c.E)}.`;
+ if($('mg').value===''&&cfg.mg==null)$('mg').value=mh!=null?mh.toFixed(1):30;
+ const n=v=>+$(v).value||0;let cap=n('cx');const rs=n('rs'),mg=n('mg')/100,dg=Math.max(n('dg'),1),ri=Math.min(n('ri'),100)/100,dp=n('dp'),ng=Math.min(Math.max(n('ng'),1),36);
+ if(!cap){$('prk').innerHTML='';$('prout').innerHTML='<div class="empty">Informe seu caixa atual para ver a projeção.</div>';return}
+ const L=[],i0=cap,d0=new Date();
+ for(let i=1;i<=ng;i++){const inv=Math.max(cap-rs,0)*ri,venda=inv*(1+mg),luc=venda-inv-dp;cap+=luc;const d=new Date(d0);d.setDate(d.getDate()+dg*i);L.push({i,inv,venda,luc,cap,d})}
+ const mx=Math.max(...L.map(x=>Math.abs(x.cap)),i0,1);
+ $('prk').innerHTML=`<div class="kpis" style="grid-template-columns:minmax(0,1fr)"><div class="k"><div><span>Caixa em ${L.at(-1).d.toLocaleDateString('pt-BR')}</span><b>${brl(cap)}</b></div></div><div class="k lucro"><div><span>Lucro no período</span><b>${brl(cap-i0)}</b></div></div><div class="k"><div><span>Crescimento</span><b>${pct((cap/i0-1)*100)}</b></div></div></div>`;
+ $('prout').innerHTML=`<table class="stack"><thead><tr><th>Giro</th><th class="n">Investe em mercadoria</th><th class="n">Vende por</th><th class="n">Lucro</th><th>Caixa no fim</th></tr></thead><tbody>${L.map(x=>`<tr><td>${x.i}º · ${x.d.toLocaleDateString('pt-BR')}</td><td class="n">${brl(x.inv)}</td><td class="n">${brl(x.venda)}</td><td class="n ${x.luc<0?'neg':'pos'}">${brl(x.luc)}</td><td>${brl(x.cap)}<div class="bar"><i style="width:${Math.max(x.cap,0)/mx*100}%"></i></div></td></tr>`).join('')}</tbody></table>
+ <p class="tot">Projeção simples: supõe que cada lote é vendido inteiro no prazo com a margem informada. Use como referência, não como garantia.</p>`}
+$('prf').oninput=()=>{render();clearTimeout(cfgT);cfgT=setTimeout(()=>{if(!db)return;const o={};['cx','rs','mg','dg','ri','dp','ng'].forEach(i=>o[i]=$(i).value);db.doc('config/proj').set(o).catch(erro)},800)};
+$('prf').onsubmit=e=>e.preventDefault();
+
+/* planejamento */
+const SIT={ideia:'Ideia',planejado:'Planejado',andamento:'Em andamento',feito:'Feito'};
+function renderPlan(){const q=low($('q').value);
+ const l=notas.filter(n=>!q||(n.titulo+' '+(n.texto||'')).toLowerCase().includes(q)).sort((a,b)=>(a.sit==='feito')-(b.sit==='feito')||(a.prazo||'9').localeCompare(b.prazo||'9')||String(b.t).localeCompare(a.t));
+ $('pl').innerHTML=l.length?l.map(n=>`<div class="note ${n.sit==='feito'?'feito':''}"><h3>${esc(n.titulo)}</h3>${n.texto?`<p>${esc(n.texto)}</p>`:''}<div class="meta"><select data-s="${esc(n.id)}" aria-label="Situação">${Object.entries(SIT).map(([k,v])=>`<option value="${k}"${n.sit===k?' selected':''}>${v}</option>`).join('')}</select>${n.prazo?`<span>Prazo: ${fdata(n.prazo)}</span>`:''}<button class="x" data-dn="${esc(n.id)}">Excluir</button></div></div>`).join('')
+  :`<div class="empty">${notas.length?'Nada encontrado.':'Nenhuma anotação ainda. Escreva seus planos acima.'}</div>`}
+$('pl').onchange=async e=>{const id=e.target.dataset.s;if(!id||!db)return;try{await db.doc('notas/'+id).update({sit:e.target.value})}catch(err){erro(err)}};
+$('pl').onclick=e=>{const b=e.target.closest('[data-dn]');if(b&&db)arm(b,async()=>{try{await db.doc('notas/'+b.dataset.dn).delete()}catch(err){erro(err)}})};
+$('pf').onsubmit=async e=>{e.preventDefault();if(!db)return;const n={titulo:$('pt').value.trim(),texto:$('px').value.trim(),sit:$('ps').value,prazo:$('pd').value,t:new Date().toISOString()};if(!n.titulo)return;
+ $('pb').disabled=true;try{await db.doc('notas/'+uid()).set(n);$('pt').value='';$('px').value='';$('pd').value='';$('ps').value='ideia';toast('Anotação salva')}catch(err){erro(err)}$('pb').disabled=false};
+
+/* painel */
+function renderPainel(c){
+ const m=[],d=new Date();for(let i=5;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);m.push({k:x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'),t:x.toLocaleDateString('pt-BR',{month:'short',year:'2-digit'}),e:0,s:0})}
+ for(const r of rows){const o=m.find(x=>String(r.data).startsWith(x.k));if(o)o[r.tipo==='venda'?'e':'s']+=r.qtd*r.valor}
+ const mx=Math.max(...m.map(x=>Math.max(x.e,x.s)),1);
+ $('pm1').innerHTML=m.map(x=>`<div class="mo"><span>${x.t}</span><div class="bs"><div class="e" style="width:${x.e/mx*100}%" title="Entradas ${brl(x.e)}"></div><div class="s" style="width:${x.s/mx*100}%" title="Saídas ${brl(x.s)}"></div><small class="m">${brl(x.e)} entrada · ${brl(x.s)} saída</small></div></div>`).join('');
+ const top=c.it.filter(o=>o.vend>0).sort((a,b)=>b.lucro-a.lucro).slice(0,6);
+ $('pm2').innerHTML=top.length?top.map(o=>`<li><span>${esc(o.nome)}</span><b class="${o.lucro<0?'neg':'pos'}">${brl(o.lucro)}</b></li>`).join(''):'<li class="m">As vendas registradas aparecem aqui.</li>';
+ $('pm3').innerHTML=tabMov([...rows].sort((a,b)=>(b.data+b.t).localeCompare(a.data+a.t)).slice(0,6),c,true);
+ const est={};c.it.forEach(o=>est[low(o.nome)]=o.q);
+ const rep=prods.filter(o=>o.min!==''&&o.min!=null&&(est[low(o.nome)]||0)<=+o.min);
+ $('pm4').innerHTML=rep.length?rep.map(o=>`<li><span>${esc(o.nome)}</span><span class="neg">${(est[low(o.nome)]||0).toLocaleString('pt-BR')} em estoque (mín. ${esc(o.min)})</span></li>`).join(''):'<li class="m">Nenhum produto abaixo do estoque mínimo.</li>'}
+
+/* render geral */
 function render(){
  const c=calc();$('kc').textContent=brl(c.C);$('kv').textContent=brl(c.V);$('kl').textContent=brl(c.L);$('ke').textContent=brl(c.E);
- $('itens').innerHTML=[...new Set([...prods.map(o=>o.nome),...c.it.map(o=>o.nome)])].map(n=>`<option value="${esc(n)}">`).join('');
- const q=$('q').value.trim().toLowerCase();
- if(vista==='p'){renderPlan();return}
- if(vista==='pr'){renderProj(c);return}
- if(vista==='pd'){renderProd(c);return}
- if(vista!=='e'){
-  const l=rows.filter(r=>(vista==='h'||(vista==='in'?r.tipo==='venda':r.tipo==='compra'))&&(!q||(r.item+' '+(r.parte||'')+' '+(r.obs||'')).toLowerCase().includes(q))).sort((a,b)=>(b.data+b.t).localeCompare(a.data+a.t));
-  $('out').innerHTML=l.length?`<table class="stack"><thead><tr><th>Data</th><th>Tipo</th><th>Item</th><th class="n">Qtd</th><th class="n">Total</th><th class="n">Lucro</th><th></th></tr></thead><tbody>${l.map(r=>{const lc=c.lucro[r.id];return`<tr><td>${fdata(r.data)}</td><td><span class="tag ${r.tipo==='venda'?'v':''}">${r.tipo==='venda'?'Venda':'Compra'}</span></td><td>${esc(r.item)}${r.parte?`<br><small style="color:var(--mu)">${esc(r.parte)}</small>`:''}${r.obs?`<br><small style="color:var(--mu)">${esc(r.obs)}</small>`:''}</td><td class="n">${r.qtd.toLocaleString('pt-BR')} × ${brl(r.valor)}</td><td class="n">${brl(r.qtd*r.valor)}</td><td class="n ${lc==null?'':lc<0?'neg':'pos'}">${lc==null?'':brl(lc)}</td><td class="n"><button class="x" data-d="${esc(r.id)}" aria-label="Excluir">Excluir</button></td></tr>`}).join('')}</tbody></table>`
-   :`<div class="empty">${rows.length?'Nada encontrado.':'Nenhum lançamento ainda. Registre sua primeira compra ao lado.'}</div>`;
-  if(vista!=='h'&&l.length){const s=l.reduce((a,r)=>a+r.qtd*r.valor,0);$('out').insertAdjacentHTML('afterbegin',`<p class="tot">${vista==='in'?'Entradas (vendas)':'Saídas (compras)'}: <b>${brl(s)}</b> em ${l.length} lançamento${l.length>1?'s':''}</p>`)}
- }else{
-  const l=c.it.filter(o=>!q||o.nome.toLowerCase().includes(q)).sort((a,b)=>b.lucro-a.lucro);const mx=Math.max(...l.map(o=>Math.abs(o.lucro)),1);
-  $('out').innerHTML=l.length?`<table class="stack"><thead><tr><th>Item</th><th class="n">Em estoque</th><th class="n">Custo médio</th><th class="n">Comprado</th><th class="n">Vendido</th><th>Lucro</th></tr></thead><tbody>${l.map(o=>`<tr><td><b>${esc(o.nome)}</b></td><td class="n ${o.q<0?'neg':''}">${(Math.round(o.q*100)/100).toLocaleString('pt-BR')}</td><td class="n">${o.q>0?brl(o.custo/o.q):'—'}</td><td class="n">${brl(o.comp)}</td><td class="n">${brl(o.vend)}</td><td><span class="${o.lucro<0?'neg':'pos'}">${brl(o.lucro)}</span><div class="bar"><i style="width:${Math.abs(o.lucro)/mx*100}%"></i></div></td></tr>`).join('')}</tbody></table><p class="tot">Lucro calculado pelo custo médio das compras feitas até a data de cada venda. Estoque negativo indica venda sem compra registrada.</p>`
-   :`<div class="empty">Nenhum item ainda.</div>`;
- }
-}
-$('out').onclick=async e=>{const id=e.target.dataset?.d;if(!id||!db)return;
- if(e.target.dataset.c!=='1'){e.target.dataset.c='1';e.target.textContent='Confirmar?';setTimeout(()=>{if(e.target.isConnected){e.target.dataset.c='';e.target.textContent='Excluir'}},3000);return}
- try{await db.doc('mov/'+id).delete()}catch(err){$('st').textContent='Não foi possível excluir: '+err.message}};
+ $('itens').innerHTML=opts([...new Set([...prods.map(o=>o.nome),...c.it.map(o=>o.nome)])]);
+ const q=low($('q').value);
+ if(vista==='painel')return renderPainel(c);
+ if(vista==='prod')return renderProd(c);
+ if(vista==='cont')return renderCont();
+ if(vista==='proj')return renderProj(c);
+ if(vista==='plan')return renderPlan();
+ if(vista==='est'){const l=c.it.filter(o=>!q||low(o.nome).includes(q)).sort((a,b)=>b.lucro-a.lucro);const mx=Math.max(...l.map(o=>Math.abs(o.lucro)),1);
+  $('out-est').innerHTML=l.length?`<table class="stack"><thead><tr><th>Produto</th><th class="n">Em estoque</th><th class="n">Custo médio</th><th class="n">Comprado</th><th class="n">Vendido</th><th>Lucro</th></tr></thead><tbody>${l.map(o=>`<tr><td><b>${esc(o.nome)}</b></td><td class="n ${o.q<0?'neg':''}">${(Math.round(o.q*100)/100).toLocaleString('pt-BR')}</td><td class="n">${o.q>0?brl(o.custo/o.q):'—'}</td><td class="n">${brl(o.comp)}</td><td class="n">${brl(o.vend)}</td><td><span class="${o.lucro<0?'neg':'pos'}">${brl(o.lucro)}</span><div class="bar"><i style="width:${Math.abs(o.lucro)/mx*100}%"></i></div></td></tr>`).join('')}</tbody></table><p class="tot">Lucro pelo custo médio das compras feitas até a data de cada venda. Estoque negativo indica venda sem compra registrada.</p>`
+   :'<div class="empty">Nenhum produto movimentado ainda.</div>';return}
+ const l=rows.filter(r=>(vista==='mov'||(vista==='in'?r.tipo==='venda':r.tipo==='compra'))&&(!q||[r.item,r.parte,r.obs].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.data+b.t).localeCompare(a.data+a.t));
+ let h=tabMov(l,c);
+ if(vista!=='mov'&&l.length){const s=l.reduce((a,r)=>a+r.qtd*r.valor,0);h=`<p class="tot" style="margin:0 0 10px">${vista==='in'?'Entradas (vendas)':'Saídas (compras)'}: <b>${brl(s)}</b> em ${l.length} lançamento${l.length>1?'s':''}</p>`+h}
+ $('out-'+vista).innerHTML=h}
 
-$('f').onsubmit=async e=>{e.preventDefault();if(!db){$('st').textContent='Sem conexão com o banco; não foi salvo.';return}
- const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
- const r={tipo,item:$('item').value.trim(),qtd:+$('qtd').value,valor:+$('val').value,data:$('data').value,parte:$('parte').value.trim(),obs:$('obs').value.trim(),t:new Date().toISOString()};
- if(!r.item||!(r.qtd>0))return;
- $('sv').disabled=true;
- try{await db.doc('mov/'+id).set(r);$('st').textContent='Salvo ✓';['item','val','parte','obs'].forEach(i=>$(i).value='');$('qtd').value=1;total();$('item').focus()}
- catch(err){$('st').textContent='Erro ao salvar: '+err.message}
- $('sv').disabled=false};
-
-render();
+$('data').value=hoje();
+go(location.hash.slice(1)||'painel',false);
 (async()=>{
  const tm=setTimeout(()=>$('st').textContent='Demorando para conectar…',10000);
  db=await window.claude?.use?.('db');
- if(!db){clearTimeout(tm);$('st').textContent='Banco indisponível nesta visualização. Abra pelo link do claude.ai logado.';return}
- db.collection('mov').onSnapshot(s=>{clearTimeout(tm);rows=s.docs.map(d=>({id:d.id,...d.data()}));$('st').textContent='Dados salvos na nuvem.';render()},
-  err=>{clearTimeout(tm);$('st').textContent='Erro ao carregar: '+err.message});
+ if(!db){clearTimeout(tm);$('st').textContent='Banco indisponível nesta visualização. Abra pelo link do claude.ai com sua conta.';return}
+ db.collection('mov').onSnapshot(s=>{clearTimeout(tm);rows=s.docs.map(d=>({id:d.id,...d.data()}));$('st').textContent='Dados salvos na nuvem.';render()},err=>{clearTimeout(tm);$('st').textContent='Erro ao carregar: '+err.message});
  db.doc('config/proj').get().then(s=>{if(s.exists){cfg=s.data();for(const k in cfg)if($(k)&&cfg[k]!==''&&document.activeElement!==$(k))$(k).value=cfg[k];render()}}).catch(()=>{});
  db.collection('produtos').onSnapshot(s=>{prods=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
- db.collection('notas').onSnapshot(s=>{notas=s.docs.map(d=>({id:d.id,...d.data()}));if(vista==='p')renderPlan()},()=>{});
+ db.collection('contatos').onSnapshot(s=>{conts=s.docs.map(d=>({id:d.id,...d.data()}));setTipo(tipo);render()},()=>{});
+ db.collection('notas').onSnapshot(s=>{notas=s.docs.map(d=>({id:d.id,...d.data()}));if(vista==='plan')renderPlan()},()=>{});
 })();
 }
 </script>

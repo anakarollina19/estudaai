@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fluxo de vendas</title>
+<meta name="claude:search" content="App para registrar compras e vendas de produtos e acompanhar lucro, estoque e custo médio. A pessoa lança cada compra ou venda com item, quantidade e valor, e vê totais, saldo de estoque por item e histórico filtrável. Visual limpo em azul escuro com destaque magenta, parecido com um controle de caixa ou livro de revenda.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#070f26);--pn:light-dark(#fff,#0f1d42);--ink:light-dark(#0b1f4b,#e8ecf7);--mu:light-dark(#5a6683,#9aa6c4);--ln:light-dark(#dde3ef,#22305a);--band:#0b1f4b;--ac:#e0115f;--ok:light-dark(#0a7a4a,#4fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0}
+header{background:var(--band);color:#fff;padding:28px 16px 84px}
+header div,main{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px)}
+header p{margin:6px 0 0;color:#b9c4e4}
+main{padding:0 16px 48px;margin-top:-60px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.k{background:var(--pn);border-radius:14px;padding:16px 18px;box-shadow:0 2px 10px #0b1f4b14}
+.k span{color:var(--mu);font-size:14px}.k b{display:block;font:700 clamp(24px,3vw,32px)/1.1 "Red Hat Display",sans-serif;margin-top:4px}
+.k.lucro b{color:var(--ac)}
+.grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:16px;margin-top:16px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--pn);border-radius:14px;padding:18px;box-shadow:0 2px 10px #0b1f4b14}
+h2{font-size:22px;margin-bottom:12px}
+form{display:grid;gap:10px}
+label{font-size:14px;color:var(--mu);display:grid;gap:4px}
+input,select,textarea{font:16px "Red Hat Text",sans-serif;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ln);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--ink)}
+.seg button.on{background:var(--band);color:#fff}
+.seg button.on.v{background:var(--ac)}
+button{font:600 16px "Red Hat Text",sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:0;cursor:pointer;background:var(--ac);color:#fff}
+button.g{background:transparent;color:var(--mu);border:1px solid var(--ln)}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.tot{font-size:14px;color:var(--mu)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.tabs button{background:transparent;color:var(--ink);border:1px solid var(--ln)}
+.tabs button.on{background:var(--band);color:#fff;border-color:var(--band)}
+.tabs input{flex:1 1 160px;width:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:start;color:var(--mu);font-weight:600;font-size:13px;padding:8px 6px;border-bottom:1px solid var(--ln)}
+td{padding:9px 6px;border-bottom:1px solid var(--ln);vertical-align:top}
+.n{text-align:end;white-space:nowrap}
+.tag{font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--band);color:#fff}
+.tag.v{background:var(--ac)}
+.x{background:transparent;color:var(--mu);min-height:36px;padding:0 8px}
+.neg{color:var(--ac)}.pos{color:var(--ok)}
+.empty{color:var(--mu);padding:24px 0;text-align:center}
+#st{font-size:13px;color:var(--mu);margin-top:8px}
+.bar{height:8px;border-radius:4px;background:var(--ln);margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mu)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div><h1>Fluxo de vendas</h1><p>Registre o que você compra e vende e acompanhe lucro e estoque.</p></div></header>
+<main>
+<div class="kpis">
+ <div class="k"><span>Total comprado</span><b id="kc">R$ 0,00</b></div>
+ <div class="k"><span>Total vendido</span><b id="kv">R$ 0,00</b></div>
+ <div class="k lucro"><span>Lucro das vendas</span><b id="kl">R$ 0,00</b></div>
+ <div class="k"><span>Valor em estoque (custo)</span><b id="ke">R$ 0,00</b></div>
+</div>
+<div class="grid">
+ <section>
+  <h2>Novo lançamento</h2>
+  <form id="f">
+   <div class="seg" role="group" aria-label="Tipo"><button type="button" id="tc" class="on">Compra</button><button type="button" id="tv">Venda</button></div>
+   <label>Item<input id="item" list="itens" required autocomplete="off" placeholder="Ex.: Tênis Nike 42"></label>
+   <datalist id="itens"></datalist>
+   <div class="row">
+    <label>Quantidade<input id="qtd" type="number" min="0.01" step="any" value="1" required></label>
+    <label>Valor unitário (R$)<input id="val" type="number" min="0" step="0.01" required></label>
+   </div>
+   <div class="row">
+    <label>Data<input id="data" type="date" required></label>
+    <label id="lp">Fornecedor<input id="parte" autocomplete="off"></label>
+   </div>
+   <label>Observação<input id="obs" autocomplete="off"></label>
+   <div class="tot" id="tt">Total: R$ 0,00</div>
+   <button id="sv">Salvar compra</button>
+   <div id="st">Conectando…</div>
+  </form>
+ </section>
+ <section>
+  <div class="tabs">
+   <button type="button" id="vh" class="on">Histórico</button>
+   <button type="button" id="ve">Estoque e lucro por item</button>
+   <input id="q" type="search" placeholder="Buscar item ou pessoa" aria-label="Buscar">
+  </div>
+  <div id="out"></div>
+ </section>
+</div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fdata=s=>{const[a,m,d]=String(s).split('-');return d?`${d}/${m}/${a}`:esc(s)};
+let tipo='compra',vista='h',rows=[],db=null;
+$('data').value=hoje();
+
+function setTipo(t){tipo=t;$('tc').className=t==='compra'?'on':'';$('tv').className=t==='venda'?'on v':'';
+ $('lp').firstChild.textContent=t==='compra'?'Fornecedor':'Cliente';$('sv').textContent=t==='compra'?'Salvar compra':'Salvar venda';total()}
+$('tc').onclick=()=>setTipo('compra');$('tv').onclick=()=>setTipo('venda');
+function total(){$('tt').textContent='Total: '+brl((+$('qtd').value||0)*(+$('val').value||0))}
+$('qtd').oninput=total;$('val').oninput=total;
+$('vh').onclick=()=>{vista='h';$('vh').className='on';$('ve').className='';render()};
+$('ve').onclick=()=>{vista='e';$('ve').className='on';$('vh').className='';render()};
+$('q').oninput=render;
+
+// custo médio móvel: venda baixa o estoque pelo custo médio do momento
+function calc(){
+ const s=[...rows].sort((a,b)=>(a.data+a.t).localeCompare(b.data+b.t));
+ const it={};let C=0,V=0,L=0;const lucro={};
+ for(const r of s){const k=r.item.trim().toLowerCase();const o=it[k]||(it[k]={nome:r.item.trim(),q:0,custo:0,comp:0,vend:0,lucro:0});
+  const tot=r.qtd*r.valor;
+  if(r.tipo==='compra'){o.q+=r.qtd;o.custo+=tot;o.comp+=tot;C+=tot}
+  else{const cm=o.q>0?o.custo/o.q:0;const baixa=Math.min(r.qtd,Math.max(o.q,0))*cm;const lc=tot-baixa;
+   o.custo-=baixa;o.q-=r.qtd;if(o.q<=0)o.custo=0;o.vend+=tot;o.lucro+=lc;V+=tot;L+=lc;lucro[r.id]=lc}}
+ return{it:Object.values(it),C,V,L,E:Object.values(it).reduce((a,o)=>a+Math.max(o.custo,0),0),lucro}}
+
+function render(){
+ const c=calc();$('kc').textContent=brl(c.C);$('kv').textContent=brl(c.V);$('kl').textContent=brl(c.L);$('ke').textContent=brl(c.E);
+ $('itens').innerHTML=c.it.map(o=>`<option value="${esc(o.nome)}">`).join('');
+ const q=$('q').value.trim().toLowerCase();
+ if(vista==='h'){
+  const l=rows.filter(r=>!q||(r.item+' '+(r.parte||'')+' '+(r.obs||'')).toLowerCase().includes(q)).sort((a,b)=>(b.data+b.t).localeCompare(a.data+a.t));
+  $('out').innerHTML=l.length?`<table class="stack"><thead><tr><th>Data</th><th>Tipo</th><th>Item</th><th class="n">Qtd</th><th class="n">Total</th><th class="n">Lucro</th><th></th></tr></thead><tbody>${l.map(r=>{const lc=c.lucro[r.id];return`<tr><td>${fdata(r.data)}</td><td><span class="tag ${r.tipo==='venda'?'v':''}">${r.tipo==='venda'?'Venda':'Compra'}</span></td><td>${esc(r.item)}${r.parte?`<br><small style="color:var(--mu)">${esc(r.parte)}</small>`:''}${r.obs?`<br><small style="color:var(--mu)">${esc(r.obs)}</small>`:''}</td><td class="n">${r.qtd.toLocaleString('pt-BR')} × ${brl(r.valor)}</td><td class="n">${brl(r.qtd*r.valor)}</td><td class="n ${lc==null?'':lc<0?'neg':'pos'}">${lc==null?'':brl(lc)}</td><td class="n"><button class="x" data-d="${esc(r.id)}" aria-label="Excluir">Excluir</button></td></tr>`}).join('')}</tbody></table>`
+   :`<div class="empty">${rows.length?'Nada encontrado.':'Nenhum lançamento ainda. Registre sua primeira compra ao lado.'}</div>`;
+ }else{
+  const l=c.it.filter(o=>!q||o.nome.toLowerCase().includes(q)).sort((a,b)=>b.lucro-a.lucro);const mx=Math.max(...l.map(o=>Math.abs(o.lucro)),1);
+  $('out').innerHTML=l.length?`<table class="stack"><thead><tr><th>Item</th><th class="n">Em estoque</th><th class="n">Custo médio</th><th class="n">Comprado</th><th class="n">Vendido</th><th>Lucro</th></tr></thead><tbody>${l.map(o=>`<tr><td><b>${esc(o.nome)}</b></td><td class="n ${o.q<0?'neg':''}">${(Math.round(o.q*100)/100).toLocaleString('pt-BR')}</td><td class="n">${o.q>0?brl(o.custo/o.q):'—'}</td><td class="n">${brl(o.comp)}</td><td class="n">${brl(o.vend)}</td><td><span class="${o.lucro<0?'neg':'pos'}">${brl(o.lucro)}</span><div class="bar"><i style="width:${Math.abs(o.lucro)/mx*100}%"></i></div></td></tr>`).join('')}</tbody></table><p class="tot">Lucro calculado pelo custo médio das compras feitas até a data de cada venda. Estoque negativo indica venda sem compra registrada.</p>`
+   :`<div class="empty">Nenhum item ainda.</div>`;
+ }
+}
+$('out').onclick=async e=>{const id=e.target.dataset?.d;if(!id||!db)return;
+ if(e.target.dataset.c!=='1'){e.target.dataset.c='1';e.target.textContent='Confirmar?';setTimeout(()=>{if(e.target.isConnected){e.target.dataset.c='';e.target.textContent='Excluir'}},3000);return}
+ try{await db.doc('mov/'+id).delete()}catch(err){$('st').textContent='Não foi possível excluir: '+err.message}};
+
+$('f').onsubmit=async e=>{e.preventDefault();if(!db){$('st').textContent='Sem conexão com o banco; não foi salvo.';return}
+ const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ const r={tipo,item:$('item').value.trim(),qtd:+$('qtd').value,valor:+$('val').value,data:$('data').value,parte:$('parte').value.trim(),obs:$('obs').value.trim(),t:new Date().toISOString()};
+ if(!r.item||!(r.qtd>0))return;
+ $('sv').disabled=true;
+ try{await db.doc('mov/'+id).set(r);$('st').textContent='Salvo ✓';['item','val','parte','obs'].forEach(i=>$(i).value='');$('qtd').value=1;total();$('item').focus()}
+ catch(err){$('st').textContent='Erro ao salvar: '+err.message}
+ $('sv').disabled=false};
+
+render();
+(async()=>{
+ const tm=setTimeout(()=>$('st').textContent='Demorando para conectar…',10000);
+ db=await window.claude?.use?.('db');
+ if(!db){clearTimeout(tm);$('st').textContent='Banco indisponível nesta visualização. Abra pelo link do claude.ai logado.';return}
+ db.collection('mov').onSnapshot(s=>{clearTimeout(tm);rows=s.docs.map(d=>({id:d.id,...d.data()}));$('st').textContent='Dados salvos na nuvem.';render()},
+  err=>{clearTimeout(tm);$('st').textContent='Erro ao carregar: '+err.message});
+})();
+}
+</script>
+</body>
+</html>

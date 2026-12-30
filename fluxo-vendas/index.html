@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fluxo de vendas</title>
-<meta name="claude:search" content="App para registrar compras e vendas de produtos, ver entradas e saídas em abas separadas, projetar o giro do caixa em mercadorias, acompanhar lucro, estoque e custo médio e guardar anotações de planejamento. A pessoa lança cada compra ou venda com item, quantidade e valor, e vê totais, saldo de estoque por item e histórico filtrável. Visual limpo em azul escuro com destaque magenta, parecido com um controle de caixa ou livro de revenda.">
+<meta name="claude:search" content="App para registrar compras e vendas de produtos, ver entradas e saídas em abas separadas, projetar o giro do caixa em mercadorias, cadastrar produtos com preço de custo, preço de venda, lucro e margem, acompanhar lucro, estoque e custo médio e guardar anotações de planejamento. A pessoa lança cada compra ou venda com item, quantidade e valor, e vê totais, saldo de estoque por item e histórico filtrável. Visual limpo em azul escuro com destaque magenta, parecido com um controle de caixa ou livro de revenda.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -99,11 +99,33 @@ td{padding:9px 6px;border-bottom:1px solid var(--ln);vertical-align:top}
    <button type="button" data-v="in">Entradas</button>
    <button type="button" data-v="out">Saídas</button>
    <button type="button" data-v="e">Estoque e lucro</button>
+   <button type="button" data-v="pd">Produtos</button>
    <button type="button" data-v="pr">Projeção</button>
    <button type="button" data-v="p">Planejamento</button>
    <input id="q" type="search" placeholder="Buscar item ou pessoa" aria-label="Buscar">
   </div>
   <div id="out"></div>
+  <div id="prod" hidden>
+   <form id="pdf">
+    <label>Produto<input id="pn" required autocomplete="off" placeholder="Ex.: Tênis Nike 42"></label>
+    <div class="row">
+     <label>Preço de custo (R$)<input id="pc" type="number" step="0.01" min="0" required></label>
+     <label>Preço de venda (R$)<input id="pv" type="number" step="0.01" min="0" required></label>
+    </div>
+    <div class="row">
+     <label>Despesas por unidade (R$)<input id="pe" type="number" step="0.01" min="0" value="0" placeholder="Frete, taxa, embalagem"></label>
+     <label>Categoria<input id="pg" autocomplete="off"></label>
+    </div>
+    <div class="row">
+     <label>Fornecedor<input id="pf2" autocomplete="off"></label>
+     <label>Estoque mínimo<input id="pm" type="number" min="0" step="any"></label>
+    </div>
+    <label>Observação<input id="po" autocomplete="off"></label>
+    <div class="tot" id="pcalc"></div>
+    <div class="row"><button id="pbt">Salvar produto</button><button type="button" class="g" id="pcan" hidden>Cancelar edição</button></div>
+   </form>
+   <div id="pdl"></div>
+  </div>
   <div id="proj" hidden>
    <form id="prf">
     <div class="row">
@@ -154,8 +176,30 @@ $('tc').onclick=()=>setTipo('compra');$('tv').onclick=()=>setTipo('venda');
 function total(){$('tt').textContent='Total: '+brl((+$('qtd').value||0)*(+$('val').value||0))}
 $('qtd').oninput=total;$('val').oninput=total;
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{vista=b.dataset.v;document.querySelectorAll('[data-v]').forEach(x=>x.className=x===b?'on':'');
- const p=vista==='p',pr=vista==='pr';$('plan').hidden=!p;$('proj').hidden=!pr;$('out').hidden=p||pr;$('q').placeholder=p?'Buscar anotação':'Buscar item ou pessoa';
+ const p=vista==='p',pr=vista==='pr',pd=vista==='pd';$('plan').hidden=!p;$('proj').hidden=!pr;$('prod').hidden=!pd;$('out').hidden=p||pr||pd;$('q').placeholder=p?'Buscar anotação':'Buscar item ou pessoa';
  if(vista==='in')setTipo('venda');if(vista==='out')setTipo('compra');render()});
+let prods=[],editId=null;
+const pct=n=>isFinite(n)?n.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'—';
+const conta=o=>{const l=o.venda-o.custo-(o.desp||0);return{l,mg:o.venda?l/o.venda*100:NaN,mk:o.custo?l/o.custo*100:NaN}};
+function pcalc(){const o={custo:+$('pc').value||0,venda:+$('pv').value||0,desp:+$('pe').value||0};const k=conta(o);
+ $('pcalc').innerHTML=o.venda?`Lucro por unidade: <b class="${k.l<0?'neg':'pos'}">${brl(k.l)}</b> · Margem: <b>${pct(k.mg)}</b> · Markup: <b>${pct(k.mk)}</b>`:''}
+['pc','pv','pe'].forEach(i=>$(i).addEventListener('input',pcalc));
+function limpaProd(){editId=null;['pn','pc','pv','pg','pf2','pm','po'].forEach(i=>$(i).value='');$('pe').value=0;$('pbt').textContent='Salvar produto';$('pcan').hidden=true;pcalc()}
+$('pcan').onclick=limpaProd;
+function renderProd(c){const q=$('q').value.trim().toLowerCase();const est={};c.it.forEach(o=>est[o.nome.toLowerCase()]=o);
+ const l=prods.filter(o=>!q||(o.nome+' '+(o.cat||'')+' '+(o.forn||'')).toLowerCase().includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome));
+ $('pdl').innerHTML=l.length?`<table class="stack"><thead><tr><th>Produto</th><th class="n">Custo</th><th class="n">Venda</th><th class="n">Lucro/un.</th><th class="n">Margem</th><th class="n">Estoque</th><th></th></tr></thead><tbody>${l.map(o=>{const k=conta(o),e=est[o.nome.trim().toLowerCase()],q2=e?Math.round(e.q*100)/100:0,baixo=o.min!==''&&o.min!=null&&q2<=+o.min;
+  return`<tr><td><b>${esc(o.nome)}</b>${o.cat||o.forn?`<br><small style="color:var(--mu)">${esc([o.cat,o.forn].filter(Boolean).join(' · '))}</small>`:''}${o.obs?`<br><small style="color:var(--mu)">${esc(o.obs)}</small>`:''}</td><td class="n">${brl(o.custo)}${o.desp?`<br><small style="color:var(--mu)">+ ${brl(o.desp)} desp.</small>`:''}</td><td class="n">${brl(o.venda)}</td><td class="n ${k.l<0?'neg':'pos'}">${brl(k.l)}</td><td class="n">${pct(k.mg)}<br><small style="color:var(--mu)">markup ${pct(k.mk)}</small></td><td class="n ${baixo?'neg':''}">${q2.toLocaleString('pt-BR')}${baixo?'<br><small>repor</small>':''}${e?.q>0?`<br><small style="color:var(--mu)">vale ${brl(q2*o.venda)}</small>`:''}</td><td class="n"><button class="x" data-ed="${esc(o.id)}">Editar</button><button class="x" data-dp="${esc(o.id)}">Excluir</button></td></tr>`}).join('')}</tbody></table>
+ <p class="tot">Margem = lucro ÷ preço de venda. Markup = lucro ÷ custo. O estoque vem dos lançamentos de compra e venda com o mesmo nome.</p>`
+  :`<div class="empty">${prods.length?'Nada encontrado.':'Nenhum produto cadastrado ainda.'}</div>`}
+$('pdl').onclick=async e=>{const d=e.target.dataset||{};
+ if(d.ed){const o=prods.find(x=>x.id===d.ed);if(!o)return;editId=o.id;$('pn').value=o.nome;$('pc').value=o.custo;$('pv').value=o.venda;$('pe').value=o.desp||0;$('pg').value=o.cat||'';$('pf2').value=o.forn||'';$('pm').value=o.min??'';$('po').value=o.obs||'';$('pbt').textContent='Salvar alterações';$('pcan').hidden=false;pcalc();$('pn').focus();return}
+ if(d.dp&&db){if(d.c!=='1'){e.target.dataset.c='1';e.target.textContent='Confirmar?';return}try{await db.doc('produtos/'+d.dp).delete()}catch(err){alert2(err)}}};
+$('pdf').onsubmit=async e=>{e.preventDefault();if(!db)return;
+ const o={nome:$('pn').value.trim(),custo:+$('pc').value||0,venda:+$('pv').value||0,desp:+$('pe').value||0,cat:$('pg').value.trim(),forn:$('pf2').value.trim(),min:$('pm').value,obs:$('po').value.trim(),t:new Date().toISOString()};if(!o.nome)return;
+ $('pbt').disabled=true;try{await db.doc('produtos/'+(editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6))).set(o);limpaProd()}catch(err){alert2(err)}$('pbt').disabled=false};
+// ao escolher item no lançamento, sugere o preço do cadastro
+$('item').addEventListener('change',()=>{const o=prods.find(x=>x.nome.toLowerCase()===$('item').value.trim().toLowerCase());if(o&&!$('val').value){$('val').value=tipo==='compra'?o.custo:o.venda;total()}});
 let cfg={},cfgT;
 function margemHist(c){const custo=c.V-c.L;return custo>0?c.L/custo*100:null}
 function renderProj(c){const mh=margemHist(c);
@@ -199,10 +243,11 @@ function calc(){
 
 function render(){
  const c=calc();$('kc').textContent=brl(c.C);$('kv').textContent=brl(c.V);$('kl').textContent=brl(c.L);$('ke').textContent=brl(c.E);
- $('itens').innerHTML=c.it.map(o=>`<option value="${esc(o.nome)}">`).join('');
+ $('itens').innerHTML=[...new Set([...prods.map(o=>o.nome),...c.it.map(o=>o.nome)])].map(n=>`<option value="${esc(n)}">`).join('');
  const q=$('q').value.trim().toLowerCase();
  if(vista==='p'){renderPlan();return}
  if(vista==='pr'){renderProj(c);return}
+ if(vista==='pd'){renderProd(c);return}
  if(vista!=='e'){
   const l=rows.filter(r=>(vista==='h'||(vista==='in'?r.tipo==='venda':r.tipo==='compra'))&&(!q||(r.item+' '+(r.parte||'')+' '+(r.obs||'')).toLowerCase().includes(q))).sort((a,b)=>(b.data+b.t).localeCompare(a.data+a.t));
   $('out').innerHTML=l.length?`<table class="stack"><thead><tr><th>Data</th><th>Tipo</th><th>Item</th><th class="n">Qtd</th><th class="n">Total</th><th class="n">Lucro</th><th></th></tr></thead><tbody>${l.map(r=>{const lc=c.lucro[r.id];return`<tr><td>${fdata(r.data)}</td><td><span class="tag ${r.tipo==='venda'?'v':''}">${r.tipo==='venda'?'Venda':'Compra'}</span></td><td>${esc(r.item)}${r.parte?`<br><small style="color:var(--mu)">${esc(r.parte)}</small>`:''}${r.obs?`<br><small style="color:var(--mu)">${esc(r.obs)}</small>`:''}</td><td class="n">${r.qtd.toLocaleString('pt-BR')} × ${brl(r.valor)}</td><td class="n">${brl(r.qtd*r.valor)}</td><td class="n ${lc==null?'':lc<0?'neg':'pos'}">${lc==null?'':brl(lc)}</td><td class="n"><button class="x" data-d="${esc(r.id)}" aria-label="Excluir">Excluir</button></td></tr>`}).join('')}</tbody></table>`
@@ -235,6 +280,7 @@ render();
  db.collection('mov').onSnapshot(s=>{clearTimeout(tm);rows=s.docs.map(d=>({id:d.id,...d.data()}));$('st').textContent='Dados salvos na nuvem.';render()},
   err=>{clearTimeout(tm);$('st').textContent='Erro ao carregar: '+err.message});
  db.doc('config/proj').get().then(s=>{if(s.exists){cfg=s.data();for(const k in cfg)if($(k)&&cfg[k]!==''&&document.activeElement!==$(k))$(k).value=cfg[k];render()}}).catch(()=>{});
+ db.collection('produtos').onSnapshot(s=>{prods=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
  db.collection('notas').onSnapshot(s=>{notas=s.docs.map(d=>({id:d.id,...d.data()}));if(vista==='p')renderPlan()},()=>{});
 })();
 }
